@@ -1,3 +1,4 @@
+import { ApprovedNov29 } from "./internal-ai-data-access-review";
 import { ApprovedNov28 } from "./ax-weekly-report-baseline";
 import { ApprovedNov22 } from "./ai-outsourcing-usage-cost";
 import { Marketing10 } from "./marketing-10";
@@ -619,6 +620,7 @@ function ProjectBrief() {
 }
 
 export const guideContent: Record<string, ComponentType> = {
+"internal-ai-data-access-review": ApprovedNov29,
 "ax-weekly-report-baseline": ApprovedNov28,
 "ai-outsourcing-usage-cost": ApprovedNov22,
 "business-system-migration": Marketing10,

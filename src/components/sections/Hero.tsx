@@ -1,18 +1,11 @@
 "use client";
 
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { motion } from "framer-motion";
 import { CaretDown, Sparkle } from "@phosphor-icons/react";
 import Image from "next/image";
 import BridgeCanvas from "@/components/hero/BridgeCanvas";
 import { useLanguage } from "@/context/LanguageContext";
-import { gsap } from "@/lib/gsap";
 import { trackEvent } from "@/lib/analytics";
 import {
   subscribePerfMode,
@@ -51,6 +44,12 @@ const content = {
     ctaPrimary: "프로젝트 문의하기",
     ctaSecondary: "포트폴리오 보기",
     scroll: "Scroll",
+    morphTitle: "흩어진 업무 도구를 AI로 연결합니다",
+    morphSub: "메일, 문서, 사내 데이터를 하나의 흐름으로",
+    network: {
+      hub: "AI",
+      nodes: ["메일", "문서", "메신저", "스프레드시트", "사내 DB", "업무 시스템"],
+    },
     stats: [
       { value: "9개", label: "구축·운영 프로젝트" },
       { value: "3개", label: "운영 중인 서비스" },
@@ -68,6 +67,12 @@ const content = {
     ctaPrimary: "Start a Project",
     ctaSecondary: "View Portfolio",
     scroll: "Scroll",
+    morphTitle: "Your scattered tools, connected through AI",
+    morphSub: "Email, documents and internal data in one flow",
+    network: {
+      hub: "AI",
+      nodes: ["Email", "Documents", "Messenger", "Spreadsheets", "Database", "Internal tools"],
+    },
     stats: [
       { value: "9", label: "Projects Built & Run" },
       { value: "3", label: "Services in Production" },
@@ -81,8 +86,10 @@ export default function Hero() {
   const containerRef = useRef<HTMLDivElement>(null);
   const bridgeRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-  const scrimRef = useRef<HTMLDivElement>(null);
   const glowRef = useRef<HTMLDivElement>(null);
+  const stickyRef = useRef<HTMLDivElement>(null);
+  const captionRef = useRef<HTMLDivElement>(null);
+  const hintRef = useRef<HTMLDivElement>(null);
   const isDesktop = useSyncExternalStore(
     subscribeMediaQuery,
     getDesktopSnapshot,
@@ -103,6 +110,9 @@ export default function Hero() {
   // 2D 캔버스라 휴대폰에서도 부담이 작다 (프레임당 약 0.4ms) — 모든 기기에 다리를 그린다.
   const show3D = true;
   const animate3D = !lowPower && !perfLow;
+  // 스크롤 연출(히어로 고정 + 다리 → 연결망 모핑)은 정상 모드에서만 — 저사양·저성능·모션 최소화면 고정 구간 자체가 없다
+  const pinned = animate3D;
+  const scrollProgress = useRef(0);
 
   // 히어로가 화면 밖이면 3D 렌더 루프를 멈춘다 (아래 섹션을 스크롤할 때 프레임 확보)
   const [heroVisible, setHeroVisible] = useState(true);
@@ -149,38 +159,84 @@ export default function Hero() {
     };
   }, []);
 
-  useLayoutEffect(() => {
-    const mm = gsap.matchMedia();
+  // 스크롤 연출 (2026-12): 히어로를 화면에 고정해 둔 구간(pinned)을 스크롤하는 동안
+  //  - 글은 위로 올라가며 사라지고 (패럴렉스)
+  //  - 다리는 선이 풀려 "업무 도구 ↔ AI" 연결망으로 바뀌고 (모핑 — BridgeCanvas가 scrollProgress를 읽는다)
+  //  - 끝에 한 줄 설명이 나타난다.
+  // 고정이 풀린 뒤에는 캔버스가 화면보다 느리게 올라간다.
+  // 스크롤마다 하는 일은 요소 3개의 transform·opacity 갱신뿐이다 (rAF로 한 프레임에 한 번).
+  useEffect(() => {
+    const section = containerRef.current;
+    const sticky = stickyRef.current;
+    const bridge = bridgeRef.current;
+    const contentEl = contentRef.current;
+    const hint = hintRef.current;
+    if (!pinned || !section || !sticky || !bridge || !contentEl || !hint) return;
 
-    mm.add("(prefers-reduced-motion: no-preference)", () => {
-      const section = containerRef.current;
-      const bridge = bridgeRef.current;
-      const contentEl = contentRef.current;
-      const scrim = scrimRef.current;
-      // 저사양 모드에서는 3D 다리가 렌더되지 않으므로 scrub 타임라인 전체가 생략된다.
-      // 정지 모드(저사양·저성능)에서는 스크롤 연출도 생략한다
-      if (!animate3D || !isDesktop || !section || !bridge || !contentEl || !scrim) return;
+    const clamp = (x: number) => Math.min(Math.max(x, 0), 1);
+    let top = 0;
+    let stick = 0; // 글이 화면보다 길면(작은 휴대폰) 그만큼 더 스크롤한 뒤에 고정된다
+    let pinLen = 1;
+    let vh = 1;
+    let rafId = 0;
 
-      const ctx = gsap.context(() => {
-        const tl = gsap.timeline({
-          scrollTrigger: {
-            trigger: section,
-            start: "top top",
-            end: "bottom top",
-            scrub: 0.6,
-          },
-        });
+    const apply = () => {
+      rafId = 0;
+      const y = window.scrollY - top - stick;
+      const p = clamp(y / pinLen);
+      scrollProgress.current = p;
 
-        tl.to(bridge, { scale: 1.12, yPercent: 8, ease: "none" }, 0)
-          .to(contentEl, { yPercent: -20, ease: "none" }, 0)
-          .to(scrim, { opacity: 1.4, ease: "none" }, 0);
-      }, section);
+      const out = clamp(p / 0.4);
+      contentEl.style.opacity = String(1 - out);
+      contentEl.style.transform = `translate3d(0, ${-p * 90}px, 0)`;
+      contentEl.style.visibility = out >= 1 ? "hidden" : "visible";
+      hint.style.opacity = String(1 - clamp(p / 0.15));
+      hint.style.visibility = p >= 0.15 ? "hidden" : "visible";
 
-      return () => ctx.revert();
-    });
+      const caption = captionRef.current;
+      if (caption) {
+        const c = clamp((p - 0.62) / 0.25);
+        caption.style.opacity = String(c);
+        caption.style.transform = `translate3d(0, ${(1 - c) * 18}px, 0)`;
+      }
 
-    return () => mm.revert();
-  }, [show3D, animate3D, isDesktop]);
+      const exit = clamp((y - pinLen) / vh);
+      bridge.style.transform = `translate3d(0, ${exit * vh * 0.3}px, 0)`;
+    };
+
+    const measure = () => {
+      vh = window.innerHeight;
+      stick = Math.max(0, sticky.offsetHeight - vh);
+      sticky.style.top = `${-stick}px`;
+      top = section.getBoundingClientRect().top + window.scrollY;
+      pinLen = Math.max(1, section.offsetHeight - sticky.offsetHeight);
+      apply();
+    };
+
+    const onScroll = () => {
+      if (!rafId) rafId = requestAnimationFrame(apply);
+    };
+
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(sticky);
+    window.addEventListener("resize", measure);
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("scroll", onScroll);
+      if (rafId) cancelAnimationFrame(rafId);
+      scrollProgress.current = 0;
+      sticky.style.top = "";
+      for (const el of [contentEl, hint, bridge]) {
+        el.style.opacity = "";
+        el.style.transform = "";
+        el.style.visibility = "";
+      }
+    };
+  }, [pinned]);
 
   const scrollToAbout = () => {
     const element = document.getElementById("about");
@@ -190,24 +246,28 @@ export default function Hero() {
   };
 
   return (
-    <section
-      id="hero"
-      ref={containerRef}
-      className="relative min-h-screen flex items-center justify-center overflow-hidden bg-black"
-    >
-      {/* Background — 그리드는 항상, 3D 와이어프레임 다리는 고성능 데스크톱만 (모바일·저사양은 정적 배경) */}
+    <section id="hero" ref={containerRef} className="relative bg-black">
+      {/* 화면에 고정되는 히어로 본체 — 아래 여백(고정 구간)을 스크롤하는 동안 자리를 지킨다.
+          글이 화면보다 길면 top을 음수로 잡아 글 끝이 화면 아래에 닿은 뒤 고정된다(스크롤 연출 effect가 계산). */}
+      <div
+        ref={stickyRef}
+        className="sticky top-0 min-h-screen flex items-center justify-center overflow-hidden"
+      >
+      {/* Background — 그리드와 와이어프레임 다리(2D 캔버스). 다리는 모든 기기에 그린다 */}
       <div className="absolute inset-0 grid-pattern opacity-60" aria-hidden />
       {show3D && (
         <div ref={bridgeRef} className="absolute inset-0 pointer-events-none" aria-hidden>
-          <BridgeCanvas lowFps={!animate3D || !isDesktop} active={heroVisible} />
+          <BridgeCanvas
+            lowFps={!animate3D || !isDesktop}
+            active={heroVisible}
+            scroll={scrollProgress}
+            labels={t.network}
+          />
         </div>
       )}
 
       {/* Scrim — 선이 가는 다리가 묻히지 않도록 옅게, 아래쪽만 다음 섹션으로 자연스럽게 어둡힌다 */}
-      <div
-        ref={scrimRef}
-        className="absolute inset-0 pointer-events-none bg-gradient-to-b from-black/10 via-black/30 to-black"
-      />
+      <div className="absolute inset-0 pointer-events-none bg-gradient-to-b from-black/10 via-black/30 to-black" />
       <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_center,_rgba(0,0,0,0.45)_0%,_transparent_45%,_rgba(0,0,0,0.5)_100%)]" />
 
       {/* Mouse-tracked red glow (rAF로 직접 갱신 — React 리렌더 없음) */}
@@ -349,13 +409,29 @@ export default function Hero() {
         </motion.div>
       </div>
 
+      {/* 모핑이 끝날 때 나타나는 한 줄 설명 */}
+      {pinned && (
+        <div
+          ref={captionRef}
+          className="absolute inset-x-0 bottom-[9%] z-10 px-6 text-center pointer-events-none opacity-0"
+        >
+          <p className="text-xl sm:text-3xl font-bold tracking-tight text-white [text-shadow:0_2px_16px_rgba(0,0,0,0.9)]">
+            {t.morphTitle}
+          </p>
+          <p className="mt-2 text-sm sm:text-base text-gray-300 [text-shadow:0_2px_12px_rgba(0,0,0,0.9)]">
+            {t.morphSub}
+          </p>
+        </div>
+      )}
+
       {/* Scroll indicator */}
+      <div ref={hintRef} className="absolute bottom-8 left-1/2 -translate-x-1/2 z-10">
       <motion.button
         onClick={scrollToAbout}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 2 }}
-        className="absolute bottom-8 left-1/2 -translate-x-1/2 text-gray-300 hover:text-red-400 transition-colors cursor-pointer"
+        className="text-gray-300 hover:text-red-400 transition-colors cursor-pointer"
         aria-label={language === "ko" ? "다음 섹션으로 스크롤" : "Scroll to next section"}
       >
         <motion.div
@@ -367,6 +443,11 @@ export default function Hero() {
           <CaretDown size={24} weight="bold" />
         </motion.div>
       </motion.button>
+      </div>
+      </div>
+
+      {/* 고정 구간 — 이 높이만큼 스크롤하는 동안 히어로가 화면에 머물며 다리가 연결망으로 바뀐다 */}
+      {pinned && <div className="h-[70vh] md:h-[85vh]" aria-hidden />}
     </section>
   );
 }

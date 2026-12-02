@@ -1,3 +1,7 @@
+import { ApprovedNov27 } from "./ai-document-summary-demo";
+import { ApprovedNov26 } from "./ai-agent-purchase-approval";
+import { ApprovedNov25 } from "./clinic-waiting-room-transfer";
+import { ApprovedNov24 } from "./outsourcing-acceptance-scope";
 import { ApprovedNov29 } from "./internal-ai-data-access-review";
 import { ApprovedNov28 } from "./ax-weekly-report-baseline";
 import { ApprovedNov22 } from "./ai-outsourcing-usage-cost";
@@ -620,6 +624,10 @@ function ProjectBrief() {
 }
 
 export const guideContent: Record<string, ComponentType> = {
+"ai-document-summary-demo": ApprovedNov27,
+"ai-agent-purchase-approval": ApprovedNov26,
+"clinic-waiting-room-transfer": ApprovedNov25,
+"outsourcing-acceptance-scope": ApprovedNov24,
 "internal-ai-data-access-review": ApprovedNov29,
 "ax-weekly-report-baseline": ApprovedNov28,
 "ai-outsourcing-usage-cost": ApprovedNov22,

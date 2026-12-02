@@ -79,6 +79,30 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://redbridgedev.ai.kr/guides/ai-document-summary-demo/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://redbridgedev.ai.kr/guides/ai-agent-purchase-approval/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://redbridgedev.ai.kr/guides/clinic-waiting-room-transfer/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://redbridgedev.ai.kr/guides/outsourcing-acceptance-scope/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://redbridgedev.ai.kr/guides/internal-ai-data-access-review/</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>monthly</changefreq>

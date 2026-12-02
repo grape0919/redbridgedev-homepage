@@ -33,6 +33,11 @@ const getLowPowerSnapshot = () => {
 };
 const getLowPowerServerSnapshot = () => true;
 
+// 모션 최소화 설정 — 스크롤 연출(고정 구간 + 모핑)을 끄는 유일한 조건
+const getReducedMotionSnapshot = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const getReducedMotionServerSnapshot = () => true;
+
 const content = {
   ko: {
     subtitle: "AI Transformation · Web · App Partner",
@@ -110,8 +115,15 @@ export default function Hero() {
   // 2D 캔버스라 휴대폰에서도 부담이 작다 (프레임당 약 0.4ms) — 모든 기기에 다리를 그린다.
   const show3D = true;
   const animate3D = !lowPower && !perfLow;
-  // 스크롤 연출(히어로 고정 + 다리 → 연결망 모핑)은 정상 모드에서만 — 저사양·저성능·모션 최소화면 고정 구간 자체가 없다
-  const pinned = animate3D;
+  // 스크롤 연출(히어로 고정 + 다리 → 연결망 모핑)은 저사양·저성능 모드에서도 켠다.
+  // 처음에는 정상 모드에서만 켰더니, 저성능 모드로 넘어간 PC에서는 다리만 보이고 끝났다 (2026-12, 소유자 확인).
+  // 캔버스 계산이 가벼워(프레임당 1ms 미만) 막을 이유가 없다. 끄는 경우는 "모션 최소화" 설정뿐이다.
+  const reducedMotion = useSyncExternalStore(
+    subscribeMediaQuery,
+    getReducedMotionSnapshot,
+    getReducedMotionServerSnapshot
+  );
+  const pinned = !reducedMotion;
   const scrollProgress = useRef(0);
 
   // 히어로가 화면 밖이면 3D 렌더 루프를 멈춘다 (아래 섹션을 스크롤할 때 프레임 확보)

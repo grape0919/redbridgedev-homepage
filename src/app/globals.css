@@ -232,13 +232,6 @@ body {
     border-color 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* 고정 내비만 가벼운 블러 — 화면에 한 개뿐이고 글자 가독성에 필요하다 */
-nav .glass-panel {
-  backdrop-filter: blur(14px) saturate(160%);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
-  background: rgba(10, 10, 12, 0.6);
-}
-
 /* 콘텐츠를 장식 위로 올린다.
    .absolute 자식(호버 글로우 등 장식)은 제외 — 포함하면 position이 relative로 덮여
    장식이 카드 안 공간을 차지하고 상단에 빈 영역이 생긴다. */
@@ -263,10 +256,6 @@ nav .glass-panel {
   box-shadow:
     0 6px 20px rgba(15, 23, 42, 0.08),
     inset 0 1px 0 rgba(255, 255, 255, 0.9);
-}
-
-[data-theme="light"] nav .glass-panel {
-  background: rgba(255, 255, 255, 0.7);
 }
 
 [data-theme="light"] .glass-panel:hover {
@@ -424,16 +413,6 @@ footer {
 .btn-secondary:hover {
   background: rgba(255, 255, 255, 0.1);
   border-color: rgba(255, 255, 255, 0.4);
-}
-
-/* 저성능 모드: 내비 블러도 끈다 (카드는 기본값이 이미 블러 없음) */
-[data-perf="low"] nav .glass-panel {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  background: rgba(16, 16, 18, 0.92);
-}
-[data-theme="light"][data-perf="low"] nav .glass-panel {
-  background: rgba(255, 255, 255, 0.95);
 }
 
 /* 제목은 줄 길이를 고르게, 본문은 마지막 줄 외톨이 단어를 줄인다 */

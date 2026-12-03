@@ -244,9 +244,9 @@ export default function Footer() {
             <div className="text-gray-500 text-sm text-center sm:text-left">
               <p>© {new Date().getFullYear()} RED BRIDGE DEV {language === "ko" && "(레드 브릿지 데브)"}. All rights reserved.</p>
               <div className="text-xs mt-2 text-gray-400 space-y-0.5">
-                <p>{language === "ko" ? "사업자명: 마리파더 (Mari Father) | 대표자명: 김홍교" : "Business Name: Mari Father | CEO: Hongkyo Kim"}</p>
-                <p>{language === "ko" ? "사업자 번호: 494-36-01450" : "Business Registration: 494-36-01450"}</p>
-                <p>{language === "ko" ? "사업자 주소: 서울시 중구 동호로10길 30" : "Address: 30, Dongho-ro 10-gil, Jung-gu, Seoul, Korea"}</p>
+                <p>{language === "ko" ? "상호: 레드브릿지데브 | 대표자명: 김홍교" : "Business Name: RED BRIDGE DEV | CEO: Hongkyo Kim"}</p>
+                <p>{language === "ko" ? "사업자등록번호: 494-36-01450" : "Business Registration: 494-36-01450"}</p>
+                <p>{language === "ko" ? "사업장 주소: 경기도 안산시 상록구 초당5길 16, 202호" : "Address: 202, 16 Chodang 5-gil, Sangnok-gu, Ansan-si, Gyeonggi-do, Korea"}</p>
               </div>
             </div>
             <div className="flex items-center gap-6 text-sm">

@@ -84,15 +84,20 @@ export default function Navigation() {
         initial={{ y: -100 }}
         animate={{ y: 0 }}
         transition={{ duration: 0.6, ease: "easeOut" }}
-        className="fixed top-4 left-4 right-4 sm:left-6 sm:right-6 z-50"
+        className="fixed top-0 inset-x-0 z-50"
       >
+        {/* 얇은 막대(56px) — 스크롤 전에는 투명, 스크롤하면 단색 배경과 아래 실선 한 줄. 블러·그림자·둥근 패널 없음 */}
         <div
-          className={`transition-all duration-500 rounded-2xl ${
-            isScrolled ? "glass-panel" : "bg-transparent"
+          className={`border-b transition-colors duration-300 ${
+            !isScrolled && !isMobileMenuOpen
+              ? "bg-transparent border-transparent"
+              : theme === "dark"
+              ? "bg-black/95 border-white/10"
+              : "bg-white/95 border-gray-200"
           }`}
         >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-20">
+          <div className="flex items-center justify-between h-14">
             {/* Logo */}
             <motion.a
               href="#hero"
@@ -108,7 +113,7 @@ export default function Navigation() {
                 alt="RED BRIDGE DEV"
                 width={160}
                 height={40}
-                className="h-10 w-auto"
+                className="h-7 w-auto"
                 priority
               />
             </motion.a>
@@ -154,7 +159,7 @@ export default function Navigation() {
                   e.preventDefault();
                   scrollToSection("#contact");
                 }}
-                className="btn-primary px-6 py-2.5 text-sm"
+                className="btn-primary px-5 py-2 text-sm"
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
               >
@@ -190,8 +195,8 @@ export default function Navigation() {
             className="fixed inset-0 z-40 lg:hidden"
           >
             <div
-              className={`absolute inset-0 backdrop-blur-xl ${
-                theme === "dark" ? "bg-black/60" : "bg-white/60"
+              className={`absolute inset-0 ${
+                theme === "dark" ? "bg-black/80" : "bg-white/85"
               }`}
               onClick={() => setIsMobileMenuOpen(false)}
             />
@@ -200,9 +205,14 @@ export default function Navigation() {
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
               transition={{ type: "spring", damping: 25, stiffness: 200 }}
-              className="absolute right-4 top-4 bottom-4 w-80"
+              className="absolute right-0 top-14 bottom-0 w-72 max-w-[85vw]"
             >
-              <div className="glass-panel h-full p-8 pt-20 rounded-2xl overflow-y-auto">
+              {/* 불투명 단색 패널 — 블러가 없으므로 뒤 본문이 비치면 글자가 겹쳐 읽기 어렵다 */}
+              <div
+                className={`h-full p-8 overflow-y-auto border-l ${
+                  theme === "dark" ? "bg-[#0b0b0d] border-white/10" : "bg-white border-gray-200"
+                }`}
+              >
               <div className="flex flex-col gap-6">
                 {items.map((item, index) => (
                   <motion.a

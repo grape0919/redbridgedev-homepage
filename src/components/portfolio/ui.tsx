@@ -327,11 +327,11 @@ export function PortfolioShell({ children, backHref = "/", navLinks }: ShellProp
   return (
     <div className={`min-h-screen ${dark ? "bg-black" : "bg-gray-50"}`}>
       <header
-        className={`sticky top-0 z-40 backdrop-blur-md border-b ${
-          dark ? "bg-black/70 border-gray-800" : "bg-white/70 border-gray-200"
+        className={`sticky top-0 z-40 border-b ${
+          dark ? "bg-black/95 border-white/10" : "bg-white/95 border-gray-200"
         }`}
       >
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
           <Link href={backHref} className="flex items-center gap-3 group">
             <ArrowLeft
               size={18}

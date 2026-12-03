@@ -55,7 +55,7 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: "RED BRIDGE DEV", url: "https://redbridgedev.ai.kr" }],
   creator: "RED BRIDGE DEV",
-  publisher: "마리파더 (Mari Father)",
+  publisher: "레드브릿지데브 (RED BRIDGE DEV)",
   formatDetection: {
     email: false,
     address: false,
@@ -115,7 +115,7 @@ const jsonLd = {
   "@type": "Organization",
   name: "RED BRIDGE DEV",
   alternateName: "레드브릿지데브",
-  legalName: "마리파더 (Mari Father)",
+  legalName: "레드브릿지데브",
   url: "https://redbridgedev.ai.kr",
   logo: "https://redbridgedev.ai.kr/logo_red.png",
   description:
@@ -130,8 +130,8 @@ const jsonLd = {
   },
   address: {
     "@type": "PostalAddress",
-    addressLocality: "Seoul",
-    addressRegion: "Jung-gu",
+    addressLocality: "Ansan-si",
+    addressRegion: "Gyeonggi-do",
     addressCountry: "KR",
   },
   sameAs: ["https://github.com/grape0919"],

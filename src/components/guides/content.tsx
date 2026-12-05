@@ -1,3 +1,4 @@
+import { ProductSearchGuide } from "./product-search-relevance-checklist";
 import { ApprovedNov27 } from "./ai-document-summary-demo";
 import { ApprovedNov26 } from "./ai-agent-purchase-approval";
 import { ApprovedNov25 } from "./clinic-waiting-room-transfer";
@@ -624,6 +625,7 @@ function ProjectBrief() {
 }
 
 export const guideContent: Record<string, ComponentType> = {
+  "product-search-relevance-checklist": ProductSearchGuide,
 "ai-document-summary-demo": ApprovedNov27,
 "ai-agent-purchase-approval": ApprovedNov26,
 "clinic-waiting-room-transfer": ApprovedNov25,

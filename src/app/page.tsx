@@ -18,7 +18,9 @@ export default function Home() {
   useEffect(() => {
     const container = main.current;
     const contact = document.getElementById("contact");
-    if (window.location.hash !== "#contact" || !container || !contact) return;
+    const requestedContact = window.location.hash === "#contact" ||
+      new URLSearchParams(window.location.search).get("section") === "contact";
+    if (!requestedContact || !container || !contact) return;
 
     // Pinned sections change the document height as the landing page initializes.
     const align = () => contact.scrollIntoView({ behavior: "instant", block: "start" });

@@ -56,7 +56,7 @@ function GuideFooterCta() {
       <p className="text-lg font-semibold text-[var(--foreground)]">{t.title}</p>
       <p className="mt-2 text-sm text-[var(--text-secondary)]">{t.sub}</p>
       <a
-        href="/#contact"
+        href="/?section=contact#contact"
         className="btn-primary mt-5 px-6 py-2.5 text-sm"
       >
         {t.cta}

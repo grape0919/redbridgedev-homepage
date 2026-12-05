@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useLanguage } from "@/context/LanguageContext";
 import { PortfolioShell } from "@/components/portfolio/ui";
 import type { ReactNode } from "react";
@@ -56,12 +55,12 @@ function GuideFooterCta() {
     <div className="max-w-3xl mx-auto mt-20 border-t border-gray-800/60 pt-10 pb-4 text-center">
       <p className="text-lg font-semibold text-[var(--foreground)]">{t.title}</p>
       <p className="mt-2 text-sm text-[var(--text-secondary)]">{t.sub}</p>
-      <Link
+      <a
         href="/#contact"
         className="btn-primary mt-5 px-6 py-2.5 text-sm"
       >
         {t.cta}
-      </Link>
+      </a>
     </div>
   );
 }

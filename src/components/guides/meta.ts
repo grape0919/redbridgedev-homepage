@@ -13,7 +13,7 @@ export interface GuideMeta {
 }
 
 export const guides: GuideMeta[] = [
-  { slug: "product-search-relevance-checklist", title: "검색 개발, 원하는 상품이 첫 화면에 나오려면?", seoDescription: "상품 검색을 개발할 때 먼저 준비할 것은 고객이 입력하는 말과 그때 기대하는 상품입니다. 결과가 한 건 이상 나오는지만 확인하면 원하는 상품이 몇 페이지 뒤에 밀려도 검수를 통과합니다.", oneLiner: "상품 검색을 개발할 때 먼저 준비할 것은 고객이 입력하는 말과 그때 기대하는 상품입니다.", published: "2026-12-10", readingMinutes: 3 },
+  { slug: "product-search-relevance-checklist", title: "검색 개발, 원하는 상품이 첫 화면에 나오려면?", seoDescription: "상품 검색을 개발할 때 먼저 준비할 것은 고객이 입력하는 말과 그때 기대하는 상품입니다. 결과가 한 건 이상 나오는지만 확인하면 원하는 상품이 몇 페이지 뒤에 밀려도 검수를 통과합니다.", oneLiner: "상품 검색을 개발할 때 먼저 준비할 것은 고객이 입력하는 말과 그때 기대하는 상품입니다.", published: "2026-12-05", readingMinutes: 3 },
 { slug: "ai-document-summary-demo", title: "AI 개발사 선정, 문서 요약 시연에 어떤 샘플을 가져갈까요?", seoDescription: "같은 주간 보고서라도 표 아래 각주에 예외 조건이 붙으면 요약의 의미가 달라집니다. 시연용 문서를 고를 때 실제 담당자가 자주 고치는 사례를 포함해 보세요.", oneLiner: "같은 주간 보고서라도 표 아래 각주에 예외 조건이 붙으면 요약의 의미가 달라집니다. 시연용 문서를 고를 때 실제 담당자가 자주 고치는 사례를 포함해 보세요.", published: "2026-11-27", readingMinutes: 3 },
 { slug: "ai-agent-purchase-approval", title: "AI 에이전트 개발 외주사 선정, 어디까지 실행 권한을 줄까요?", seoDescription: "재고를 묻는 질문과 발주를 요청하는 문장은 한 대화에 들어올 수 있습니다. 전자는 수량 확인으로 끝나지만 후자는 거래처에 실제 주문이 전달되는 업무입니다.", oneLiner: "재고를 묻는 질문과 발주를 요청하는 문장은 한 대화에 들어올 수 있습니다. 전자는 수량 확인으로 끝나지만 후자는 거래처에 실제 주문이 전달되는 업무입니다.", published: "2026-11-26", readingMinutes: 3 },
 { slug: "clinic-waiting-room-transfer", title: "의료 개발, 병원 예약 변경을 대기 화면에 어떻게 반영할까요?", seoDescription: "오전 열 시 예약자가 접수한 뒤 진료실을 옮기는 상황을 생각해 보세요. 접수 화면만 고치면 원래 진료실의 대기 목록에도 같은 사람이 남을 수 있습니다.", oneLiner: "오전 열 시 예약자가 접수한 뒤 진료실을 옮기는 상황을 생각해 보세요. 접수 화면만 고치면 원래 진료실의 대기 목록에도 같은 사람이 남을 수 있습니다.", published: "2026-11-25", readingMinutes: 3 },

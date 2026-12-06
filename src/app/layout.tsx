@@ -168,6 +168,24 @@ export default function RootLayout({
   return (
     <html lang="ko" data-theme="dark" suppressHydrationWarning>
       <head>
+        <script
+          id="ga4-init"
+          dangerouslySetInnerHTML={{
+            __html: `window.dataLayer = window.dataLayer || [];
+function gtag(){window.dataLayer.push(arguments);}
+gtag('js', new Date());
+var gaOptions = {send_page_view: false};
+try {
+  if (localStorage.getItem('rbd_ga_operator') === '1') {
+    gaOptions.traffic_type = 'rbd_operator';
+    gaOptions.debug_mode = true;
+  }
+} catch {}
+gtag('config', '${GA_MEASUREMENT_ID}', gaOptions);
+gtag('event', 'page_view', {page_location: window.location.href, page_referrer: document.referrer, send_to: '${GA_MEASUREMENT_ID}'});`,
+          }}
+        />
+        <script async src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`} />
         {/* 첫 페인트 전에 저장된 테마/언어를 적용 (FOUC 방지) */}
         <script
           dangerouslySetInnerHTML={{
@@ -194,17 +212,6 @@ export default function RootLayout({
       <body
         className="antialiased"
       >
-        {GA_MEASUREMENT_ID && (
-          <>
-            <Script
-              src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
-              strategy="afterInteractive"
-            />
-            <Script id="ga4-init" strategy="afterInteractive">
-              {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA_MEASUREMENT_ID}');`}
-            </Script>
-          </>
-        )}
         <PerfWatchdog />
         <ScrollHoverGuard />
         {/* 채널톡은 사이트 전체에서 한 번만 띄운다 (페이지별로 띄우면 화면 전환 시 종료된 채 다시 켜지지 않는다) */}

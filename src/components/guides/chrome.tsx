@@ -1,7 +1,10 @@
 "use client";
 
+import { useParams } from "next/navigation";
+import { trackEvent } from "@/lib/analytics";
 import { useLanguage } from "@/context/LanguageContext";
 import { PortfolioShell } from "@/components/portfolio/ui";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 /* 가이드 페이지의 클라이언트 셸 — 포트폴리오와 동일한 헤더(로고·KO/EN·테마 토글)를 공유한다.
@@ -38,6 +41,17 @@ export function GuideChrome({ children }: { children: ReactNode }) {
 }
 
 function GuideFooterCta() {
+  const { slug } = useParams<{ slug?: string }>();
+
+  function handleConsultation() {
+    trackEvent("cta_click", {
+      location: slug ? "guide_footer" : "guides_index",
+      label: "contact",
+      guide_slug: slug,
+      page_location: window.location.href,
+    });
+  }
+
   const { language } = useLanguage();
   const t =
     language === "ko"
@@ -55,12 +69,14 @@ function GuideFooterCta() {
     <div className="max-w-3xl mx-auto mt-20 border-t border-gray-800/60 pt-10 pb-4 text-center">
       <p className="text-lg font-semibold text-[var(--foreground)]">{t.title}</p>
       <p className="mt-2 text-sm text-[var(--text-secondary)]">{t.sub}</p>
-      <a
+      <Link
+        prefetch={false}
         href="/?section=contact#contact"
+        onClick={handleConsultation}
         className="btn-primary mt-5 px-6 py-2.5 text-sm"
       >
         {t.cta}
-      </a>
+      </Link>
     </div>
   );
 }

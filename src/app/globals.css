@@ -1,49 +1,60 @@
 @import "tailwindcss";
 
-/* Dark theme (default) */
-:root,
-[data-theme="dark"] {
-  --background: #0a0a0a;
-  --foreground: #ffffff;
-  --red-primary: #dc2626;
-  --red-light: #ef4444;
-  --red-dark: #991b1b;
-  --red-glow: rgba(220, 38, 38, 0.5);
-  --surface: #111111;
-  --surface-hover: #1a1a1a;
-  --border: #262626;
-  --text-secondary: #a1a1aa;
-  --text-muted: #71717a;
-}
-
-/* Light theme */
-[data-theme="light"] {
-  --background: #ffffff;
-  --foreground: #0a0a0a;
-  --red-primary: #dc2626;
-  --red-light: #ef4444;
-  --red-dark: #991b1b;
-  --red-glow: rgba(220, 38, 38, 0.3);
-  --surface: #f4f4f5;
-  --surface-hover: #e4e4e7;
-  --border: #e4e4e7;
-  --text-secondary: #52525b;
-  --text-muted: #71717a;
+/* ===== 브랜드 "Signal" (2026-12 리브랜딩) =====
+   잉크 블랙 바탕 위에 신호색 Volt 하나, 깊이를 내는 Ion 하나. 다크 전용 브랜드라 라이트 테마는 없다.
+   - Volt  #C8FF3C : CTA·강조·신호(흐르는 점). 글자를 올릴 때는 잉크색 글자만 쓴다.
+   - Ion   #7C6CFF : 모핑 오브·그라데이션 끝색. 본문 강조색으로는 쓰지 않는다.
+   서브페이지(포트폴리오·가이드·AX)는 아직 red-* 클래스를 쓰므로 아래 @theme에서 red 팔레트를
+   Ion 바이올렛 계열로 덮어써 옛 빨간색이 남지 않게 한다. 새로 만드는 화면은 volt/ion 토큰을 직접 쓴다. */
+:root {
+  --background: #07080b;
+  --foreground: #f2f3f7;
+  --surface: #0e1016;
+  --surface-hover: #12151d;
+  --border: #1c2030;
+  --border-strong: #2a2f3d;
+  --text-secondary: #a1a7b8;
+  --text-muted: #8a90a2;
+  --volt: #c8ff3c;
+  --volt-soft: #e4ff9a;
+  --ion: #7c6cff;
+  --ease-signal: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-red-primary: var(--red-primary);
-  --color-red-light: var(--red-light);
-  --color-red-dark: var(--red-dark);
   --color-surface: var(--surface);
   --color-surface-hover: var(--surface-hover);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-text-secondary: var(--text-secondary);
   --color-text-muted: var(--text-muted);
+  --color-ink: var(--background);
+  --color-paper: var(--foreground);
+  --color-mist: var(--text-secondary);
+  --color-volt: var(--volt);
+  --color-volt-soft: var(--volt-soft);
+  --color-ion: var(--ion);
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  /* 라틴 글자는 Space Grotesk, 한글은 Pretendard로 자연스럽게 넘어간다 */
+  --font-display: var(--font-space-grotesk), "Pretendard Variable", Pretendard, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* 옛 red-* 클래스 → Ion 바이올렛 계열 (흰 글자를 올리는 600 이상은 4.5:1 이상이 되도록 어둡게) */
+@theme {
+  --color-red-50: #f1efff;
+  --color-red-100: #e3dfff;
+  --color-red-200: #c9c1ff;
+  --color-red-300: #ada2ff;
+  --color-red-400: #9a8cff;
+  --color-red-500: #8b7cff;
+  --color-red-600: #5b4be0;
+  --color-red-700: #4a3bc4;
+  --color-red-800: #3a2e99;
+  --color-red-900: #2a2170;
+  --color-red-950: #191445;
 }
 
 * {
@@ -52,277 +63,343 @@
 
 html {
   scroll-behavior: smooth;
+  color-scheme: dark;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
-  /* 1b. 한글은 어절 단위로 줄바꿈 (단어 중간에서 끊기지 않게) */
+  font-family: var(--font-sans);
+  /* 한글은 어절 단위로 줄바꿈 (단어 중간에서 끊기지 않게) */
   word-break: keep-all;
   overflow-wrap: break-word;
   overflow-x: hidden;
-  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-/* Custom scrollbar - Dark */
-[data-theme="dark"] ::-webkit-scrollbar {
-  width: 8px;
+::selection {
+  background: var(--volt);
+  color: var(--background);
 }
 
-[data-theme="dark"] ::-webkit-scrollbar-track {
-  background: #1a1a1a;
+:focus-visible {
+  outline: 2px solid var(--volt);
+  outline-offset: 3px;
 }
 
-[data-theme="dark"] ::-webkit-scrollbar-thumb {
-  background: var(--red-primary);
-  border-radius: 4px;
-}
-
-[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
-  background: var(--red-light);
-}
-
-/* Custom scrollbar - Light */
-[data-theme="light"] ::-webkit-scrollbar {
-  width: 8px;
-}
-
-[data-theme="light"] ::-webkit-scrollbar-track {
-  background: #f4f4f5;
-}
-
-[data-theme="light"] ::-webkit-scrollbar-thumb {
-  background: var(--red-primary);
-  border-radius: 4px;
-}
-
-[data-theme="light"] ::-webkit-scrollbar-thumb:hover {
-  background: var(--red-light);
-}
-
-/* Default scrollbar for when theme is not set */
 ::-webkit-scrollbar {
   width: 8px;
 }
-
 ::-webkit-scrollbar-track {
-  background: #1a1a1a;
+  background: var(--background);
 }
-
 ::-webkit-scrollbar-thumb {
-  background: var(--red-primary);
+  background: var(--border-strong);
   border-radius: 4px;
 }
-
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--red-light);
+  background: var(--volt);
 }
 
-/* Glowing text effect */
-.text-glow {
-  text-shadow: 0 0 20px var(--red-glow), 0 0 40px var(--red-glow);
-}
-
-/* Grid pattern background */
+/* 64px 격자 — 히어로·문의 배경 */
 .grid-pattern {
   background-image:
-    linear-gradient(rgba(220, 38, 38, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(220, 38, 38, 0.03) 1px, transparent 1px);
-  background-size: 50px 50px;
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 64px 64px;
 }
 
-[data-theme="light"] .grid-pattern {
-  background-image:
-    linear-gradient(rgba(220, 38, 38, 0.08) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(220, 38, 38, 0.08) 1px, transparent 1px);
-}
-
-/* Gradient animations */
-@keyframes gradient-shift {
-  0%, 100% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-}
-
-.animate-gradient {
-  background-size: 200% 200%;
-  animation: gradient-shift 8s ease infinite;
-}
-
-/* Line drawing animation */
-@keyframes draw-line {
-  from {
-    stroke-dashoffset: 1000;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-.draw-animation {
-  stroke-dasharray: 1000;
-  stroke-dashoffset: 1000;
-  animation: draw-line 3s ease-out forwards;
-}
-
-/* Floating animation */
-@keyframes float {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-20px);
-  }
-}
-
-.animate-float {
-  animation: float 6s ease-in-out infinite;
-}
-
-/* Pulse glow animation */
-@keyframes pulse-glow {
-  0%, 100% {
-    box-shadow: 0 0 20px var(--red-glow);
-  }
-  50% {
-    box-shadow: 0 0 40px var(--red-glow), 0 0 60px var(--red-glow);
-  }
-}
-
-.animate-pulse-glow {
-  animation: pulse-glow 2s ease-in-out infinite;
-}
-
-/* Section reveal animation */
-.reveal-section {
-  opacity: 0;
-  transform: translateY(50px);
-  transition: opacity 0.8s ease, transform 0.8s ease;
-}
-
-.reveal-section.visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-/* ===== Glass card (경량) =====
-   성능 원칙 (2026-11, 저사양 PC 스크롤 끊김 대응 — 헤드리스 측정 기준 장식만으로 12fps → 59fps 차이):
-   - backdrop-filter·SVG 굴절 없음 (블러는 고정 내비 하나만)
-   - 큰 반경 그림자·여러 겹 inset 그림자 없음 — 작은 그림자 1개 + 윗면 1px 하이라이트
-   - ::before 마스크 테두리, ::after mix-blend 반사광 없음 — 같은 인상을 배경 그라데이션 레이어로 낸다
-   스크롤 중 매 프레임 다시 그려지는 비용이 큰 효과는 여기 다시 넣지 말 것. */
+/* ===== 카드 (경량) =====
+   성능 원칙 (2026-11, 저사양 PC 스크롤 끊김 대응 — 장식만으로 12fps → 59fps 차이가 났다):
+   - backdrop-filter 없음 (상단바 포함 사이트 전체)
+   - 큰 반경 그림자·여러 겹 inset 그림자 없음, 마스크·blend 의사요소 없음, 장식에 blur 필터 없음
+   새 브랜드 카드는 단색 표면 + 1px 선. 호버는 이동과 테두리 색만 바꾼다. */
 .glass-panel,
 .glass-panel-strong {
   position: relative;
   isolation: isolate;
-  background:
-    radial-gradient(ellipse 80% 40% at 25% 0%, rgba(255, 255, 255, 0.09) 0%, transparent 60%),
-    linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.03) 50%, rgba(255, 255, 255, 0.05) 100%),
-    rgba(12, 12, 14, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-top-color: rgba(255, 255, 255, 0.24);
-  box-shadow:
-    0 6px 20px rgba(0, 0, 0, 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  transition:
+    transform 0.4s var(--ease-signal),
+    border-color 0.4s var(--ease-signal),
+    background-color 0.4s var(--ease-signal);
 }
 
-/* 콘텐츠를 장식 위로 올린다.
-   .absolute 자식(호버 글로우 등 장식)은 제외 — 포함하면 position이 relative로 덮여
-   장식이 카드 안 공간을 차지하고 상단에 빈 영역이 생긴다. */
+/* 콘텐츠를 장식 위로 올린다. .absolute 자식(장식)은 제외 — 포함하면 장식이 카드 안 공간을 차지한다. */
 .glass-panel > *:not(.absolute) {
   position: relative;
   z-index: 3;
 }
 
-/* 호버: 그림자 재계산 없이 이동·테두리 색만 바꾼다 */
 .glass-panel:hover {
-  transform: translateY(-4px);
-  border-color: rgba(220, 38, 38, 0.35);
+  transform: translateY(-6px);
+  border-color: rgba(200, 255, 60, 0.5);
+  background-color: var(--surface-hover);
 }
 
-[data-theme="light"] .glass-panel,
-[data-theme="light"] .glass-panel-strong {
-  background:
-    radial-gradient(ellipse 80% 40% at 25% 0%, rgba(255, 255, 255, 0.7) 0%, transparent 60%),
-    linear-gradient(135deg, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0.55) 50%, rgba(255, 255, 255, 0.65) 100%);
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  border-top-color: rgba(255, 255, 255, 0.9);
-  box-shadow:
-    0 6px 20px rgba(15, 23, 42, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+/* 포인터를 따라 움직이는 스포트라이트 — --mx/--my는 SpotlightCard가 호버 중에만 갱신한다 */
+.spotlight::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(200, 255, 60, 0.09), transparent 60%);
+  transition: opacity 0.4s var(--ease-signal);
+  z-index: 1;
+}
+.spotlight:hover::before {
+  opacity: 1;
 }
 
-[data-theme="light"] .glass-panel:hover {
-  border-color: rgba(220, 38, 38, 0.3);
-}
-
-/* Glass form input */
+/* 입력창 */
 .glass-input {
   width: 100%;
+  min-height: 48px;
   padding: 0.75rem 1rem;
-  border-radius: 0.75rem;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: inherit;
-  transition: border-color 0.3s, background 0.3s, box-shadow 0.3s;
+  border-radius: 0.875rem;
+  background: var(--background);
+  border: 1px solid var(--border-strong);
+  color: var(--foreground);
+  transition: border-color 0.25s, box-shadow 0.25s;
 }
-
 .glass-input::placeholder {
-  color: rgba(255, 255, 255, 0.4);
+  color: #6b7183;
 }
-
 .glass-input:focus {
   outline: none;
-  border-color: rgba(220, 38, 38, 0.6);
-  background: rgba(255, 255, 255, 0.08);
-  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2);
+  border-color: var(--volt);
+  box-shadow: 0 0 0 3px rgba(200, 255, 60, 0.18);
+}
+.glass-input option {
+  background: var(--surface);
 }
 
-[data-theme="light"] .glass-input {
-  background: rgba(255, 255, 255, 0.6);
-  border: 1px solid rgba(15, 23, 42, 0.1);
-}
-
-[data-theme="light"] .glass-input::placeholder {
-  color: rgba(15, 23, 42, 0.4);
-}
-
-[data-theme="light"] .glass-input:focus {
-  background: rgba(255, 255, 255, 0.85);
-  border-color: rgba(220, 38, 38, 0.5);
-}
-
-/* Ambient color blobs that liquid glass refracts over.
-   NOTE: blur(100px) + mix-blend-mode는 저사양 GPU에서 프레임을 크게 깎아
-   radial-gradient 마스크로 동일한 소프트 글로우를 필터 없이 만든다. */
+/* 은은한 색 번짐 (서브페이지 장식) — 필터 없이 그라데이션 자체로 번짐을 만든다 */
 .glass-ambient {
   position: absolute;
   border-radius: 9999px;
-  opacity: 0.35;
+  opacity: 0.22;
   pointer-events: none;
-  /* 마스크 대신 그라데이션 자체로 번짐을 만든다 (마스크 레이어 합성 비용 제거). bg-red-* 클래스 색은 무시된다. */
-  background: radial-gradient(closest-side, rgba(220, 38, 38, 1) 0%, rgba(220, 38, 38, 0) 100%) !important;
+  background: radial-gradient(closest-side, rgba(124, 108, 255, 1) 0%, rgba(124, 108, 255, 0) 100%) !important;
 }
 
-[data-theme="light"] .glass-ambient {
-  opacity: 0.3;
-  background: radial-gradient(closest-side, rgba(248, 113, 113, 1) 0%, rgba(248, 113, 113, 0) 100%) !important;
+/* ===== 버튼 2종 — 사이트 전체 공용 ===== */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  border-radius: 9999px;
+  font-weight: 600;
+  color: var(--background);
+  background: var(--volt);
+  transition:
+    transform 0.25s var(--ease-signal),
+    box-shadow 0.25s var(--ease-signal),
+    background-color 0.25s;
+}
+.btn-primary:hover {
+  transform: translateY(-2px);
+  background: var(--volt-soft);
+  box-shadow: 0 12px 32px -12px rgba(200, 255, 60, 0.7);
+}
+.btn-primary:active {
+  transform: translateY(0) scale(0.98);
+}
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  border-radius: 9999px;
+  font-weight: 500;
+  color: var(--foreground);
+  border: 1px solid #3a4050;
+  transition:
+    transform 0.25s var(--ease-signal),
+    background-color 0.25s,
+    color 0.25s,
+    border-color 0.25s;
+}
+.btn-secondary:hover {
+  transform: translateY(-2px);
+  background: var(--foreground);
+  border-color: var(--foreground);
+  color: var(--background);
 }
 
-/* 실측 FPS 워치독(PerfWatchdog)이 저성능을 감지하면 장식 애니메이션을 전부 멈춘다 */
-[data-perf="low"] .animate-drift,
-[data-perf="low"] .animate-drift-reverse {
+/* 링크 밑줄이 왼쪽에서 채워진다 */
+.link-sweep {
+  background: linear-gradient(var(--volt), var(--volt)) 0 100% / 0 1px no-repeat;
+  transition: background-size 0.35s var(--ease-signal), color 0.25s;
+}
+.link-sweep:hover {
+  background-size: 100% 1px;
+}
+
+/* 호버하면 대각선으로 튀는 화살표 (부모에 group 클래스) */
+.arrow-nudge {
+  transition: transform 0.3s var(--ease-signal), color 0.3s;
+}
+.group:hover .arrow-nudge {
+  transform: translate(4px, -4px);
+  color: var(--volt);
+}
+
+/* 섹션 번호 라벨 */
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* 윤곽선 글자 — 선 색은 text-* 색(currentColor), 채움만 비운다 */
+.text-outline {
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 1px currentColor;
+  transition: -webkit-text-fill-color 0.5s var(--ease-signal);
+}
+.group:hover .text-outline-fill {
+  -webkit-text-fill-color: currentColor;
+}
+
+/* ===== 모션 ===== */
+
+/* 모핑 오브: 큰 채움 블롭은 transform(회전·크기)만 움직여 합성 단계에서 끝낸다.
+   border-radius 모핑은 1px 외곽선에만 쓴다 (다시 그릴 면적이 작다). */
+@keyframes rb-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes rb-breathe {
+  0%,
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.08);
+  }
+}
+@keyframes rb-morph {
+  0%,
+  100% {
+    border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%;
+  }
+  33% {
+    border-radius: 66% 34% 38% 62% / 55% 61% 39% 45%;
+  }
+  66% {
+    border-radius: 36% 64% 52% 48% / 62% 35% 65% 38%;
+  }
+}
+.orb-blob {
+  border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%;
+  animation: rb-breathe 16s ease-in-out infinite;
+  will-change: transform;
+}
+.orb-blob-2 {
+  border-radius: 63% 37% 45% 55% / 52% 38% 62% 48%;
+  animation: rb-spin 22s linear infinite reverse;
+  will-change: transform;
+}
+.orb-outline {
+  /* 애니메이션이 꺼져도(저성능·모션 최소화) 둥근 모양을 유지하도록 기본값을 둔다 */
+  border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%;
+  animation: rb-morph 18s ease-in-out infinite, rb-spin 40s linear infinite;
+}
+.orb-dashed {
+  border-radius: 50%;
+  animation: rb-spin 60s linear infinite;
+}
+
+/* 흐름 막대 위를 지나가는 신호 */
+@keyframes rb-flow {
+  0% {
+    left: 0%;
+    opacity: 0;
+  }
+  12%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    left: 100%;
+    opacity: 0;
+  }
+}
+.signal-flow {
+  animation: rb-flow 2.8s cubic-bezier(0.6, 0, 0.4, 1) infinite;
+}
+
+/* 살아 있음을 알리는 점 */
+@keyframes rb-ping {
+  to {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+.signal-ping {
+  animation: rb-ping 1.6s ease-out infinite;
+}
+
+/* 로고 곡선 위를 왕복하는 점 */
+@keyframes rb-travel {
+  to {
+    offset-distance: 100%;
+  }
+}
+.signal-travel {
+  offset-path: path("M5 22 Q16 2 27 22");
+  animation: rb-travel 2.4s cubic-bezier(0.6, 0, 0.4, 1) infinite alternate;
+}
+
+/* 흐르는 띠 */
+@keyframes rb-marquee {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+.marquee-track {
+  animation: rb-marquee 40s linear infinite;
+  will-change: transform;
+}
+
+/* 스크롤 힌트 선 */
+@keyframes rb-scroll-line {
+  0% {
+    transform: scaleY(0);
+    transform-origin: top;
+  }
+  50% {
+    transform: scaleY(1);
+    transform-origin: top;
+  }
+  51% {
+    transform-origin: bottom;
+  }
+  100% {
+    transform: scaleY(0);
+    transform-origin: bottom;
+  }
+}
+.scroll-line {
+  animation: rb-scroll-line 2s var(--ease-signal) infinite;
+}
+
+/* 실측 FPS 워치독(PerfWatchdog)이 저성능을 감지하면 장식 애니메이션을 멈춘다 */
+[data-perf="low"] .orb-blob,
+[data-perf="low"] .orb-blob-2,
+[data-perf="low"] .orb-outline,
+[data-perf="low"] .orb-dashed,
+[data-perf="low"] .marquee-track {
   animation: none;
-}
-
-[data-perf="low"] .glass-ambient {
-  opacity: 0.25;
 }
 
 /* 저성능 모드: 화면 밖 섹션은 렌더링 자체를 건너뛴다 (히어로 제외) */
@@ -337,82 +414,18 @@ body {
   transform: none !important;
 }
 
-/* transform은 translate만 — scale이 섞이면 래스터 캐시가 무효화되어 매 프레임 다시 그린다 */
-@keyframes drift-slow {
-  0%, 100% {
-    transform: translate(0, 0);
-  }
-  33% {
-    transform: translate(40px, -30px);
-  }
-  66% {
-    transform: translate(-30px, 40px);
-  }
-}
-
-/* 성능: 배경 빛 번짐(마스크 블롭)을 계속 움직이면 매 프레임 다시 합성된다 — 정지 상태로 둔다 (2026-11) */
-.animate-drift,
-.animate-drift-reverse {
-  animation: none;
-}
-
-/* Theme transition: 전역 `*` 셀렉터는 모든 DOM 노드에 트랜지션을 걸어
-   스타일 리캘크 비용이 페이지 전체로 번지므로 큰 표면에만 적용한다.
-   개별 인터랙션은 각 컴포넌트의 Tailwind transition-* 클래스가 담당. */
-body,
-main,
-section,
-header,
-footer {
-  transition-property: background-color, border-color, color;
-  transition-duration: 0.2s;
-  transition-timing-function: ease-out;
-}
-
-/* 개발 프로세스: 모션 최소화 환경에서는 GSAP 핀 스크럽이 비활성되므로
-   데스크톱 가로 트랙 대신 세로 폴백을 보여준다 (트랙만 남으면 8단계 중 3개만 보이고 스크롤 불가). */
 @media (prefers-reduced-motion: reduce) {
-  .process-desktop {
-    display: none !important;
+  .orb-blob,
+  .orb-blob-2,
+  .orb-outline,
+  .orb-dashed,
+  .marquee-track,
+  .signal-flow,
+  .signal-ping,
+  .signal-travel,
+  .scroll-line {
+    animation: none !important;
   }
-  .process-fallback {
-    display: block !important;
-  }
-}
-
-
-/* ===== 버튼 2종 — 사이트 전체 공용 ===== */
-.btn-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  border-radius: 9999px;
-  font-weight: 500;
-  color: #fff;
-  background-image: linear-gradient(to right, #dc2626, #b91c1c);
-  box-shadow: 0 8px 32px rgba(220, 38, 38, 0.35);
-  transition: background-image 0.2s, box-shadow 0.2s, transform 0.2s;
-}
-.btn-primary:hover {
-  background-image: linear-gradient(to right, #ef4444, #dc2626);
-  box-shadow: 0 10px 40px rgba(220, 38, 38, 0.5);
-}
-.btn-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  border-radius: 9999px;
-  font-weight: 500;
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(255, 255, 255, 0.05);
-  transition: background-color 0.2s, border-color 0.2s;
-}
-.btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.4);
 }
 
 /* 제목은 줄 길이를 고르게, 본문은 마지막 줄 외톨이 단어를 줄인다 */

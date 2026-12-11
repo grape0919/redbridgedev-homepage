@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
-const EXPECTED_ORDER = ["Hero", "Services", "Portfolio", "Process", "About", "FAQ", "Contact"];
+const EXPECTED_ORDER = ["Hero", "AX", "Services", "Portfolio", "Process", "About", "FAQ", "Contact"];
 
 const page = readFileSync("src/app/page.tsx", "utf8");
 const mainBlock = page.slice(page.indexOf("<main"), page.indexOf("</main>"));

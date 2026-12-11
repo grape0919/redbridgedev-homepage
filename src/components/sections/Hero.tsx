@@ -2,11 +2,10 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { motion } from "framer-motion";
-import { CaretDown, Sparkle } from "@phosphor-icons/react";
-import Image from "next/image";
 import BridgeCanvas from "@/components/hero/BridgeCanvas";
 import { useLanguage } from "@/context/LanguageContext";
 import { trackEvent } from "@/lib/analytics";
+import { EASE_SIGNAL, MorphOrb } from "@/components/ui/motion";
 import {
   subscribePerfMode,
   getPerfLowSnapshot,
@@ -40,10 +39,13 @@ const getReducedMotionServerSnapshot = () => true;
 
 const content = {
   ko: {
-    subtitle: "AI Transformation · Web · App Partner",
-    tagline1: "업무에 AI를 연결하고,",
-    taglineHighlight: "끝까지 함께 만드는",
-    tagline2: "AX 파트너",
+    eyebrow: "AX PARTNER — AI 업무 자동화 · 웹서비스 · 시스템 연동",
+    // h1을 줄 단위로 나눠 한 줄씩 마스크 밖에서 올라오게 한다. accent 줄은 볼트색
+    lines: [
+      { text: "업무에 AI를 연결하고," },
+      { text: "끝까지 함께 만드는" },
+      { text: "AX 파트너", accent: true },
+    ],
     description:
       "반복 업무 자동화와 사내 데이터·AI 연결부터 홈페이지·웹서비스 개발까지, 필요한 범위를 함께 정하고 실제 업무에 쓰이게 만듭니다",
     ctaPrimary: "프로젝트 문의하기",
@@ -63,10 +65,12 @@ const content = {
     ],
   },
   en: {
-    subtitle: "AI Transformation · Web · App Partner",
-    tagline1: "Connecting AI to your work —",
-    taglineHighlight: "an AX partner",
-    tagline2: "that builds it with you",
+    eyebrow: "AX PARTNER — AI AUTOMATION · WEB SERVICES · INTEGRATION",
+    lines: [
+      { text: "Connecting AI to your work —" },
+      { text: "an AX partner", accent: true },
+      { text: "that builds it with you" },
+    ],
     description:
       "From automating repetitive work and connecting your data to AI, to websites and web services — we scope it together and make it work in your daily operations",
     ctaPrimary: "Start a Project",
@@ -91,7 +95,7 @@ export default function Hero() {
   const containerRef = useRef<HTMLDivElement>(null);
   const bridgeRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-  const glowRef = useRef<HTMLDivElement>(null);
+  const orbRef = useRef<HTMLDivElement>(null);
   const stickyRef = useRef<HTMLDivElement>(null);
   const captionRef = useRef<HTMLDivElement>(null);
   const hintRef = useRef<HTMLDivElement>(null);
@@ -139,8 +143,8 @@ export default function Hero() {
 
   const t = content[language];
 
-  // 마우스 글로우: setState 대신 rAF 스로틀 + 직접 스타일 갱신 —
-  // mousemove마다 Hero 전체가 리렌더되는 것을 막는다.
+  // 포인터 패럴랙스: 모핑 오브가 포인터 반대쪽으로 살짝 밀린다 (깊이감).
+  // setState 대신 rAF 스로틀 + 직접 transform 갱신 — mousemove마다 Hero가 리렌더되지 않는다.
   useEffect(() => {
     let rafId = 0;
     let pending: MouseEvent | null = null;
@@ -148,15 +152,11 @@ export default function Hero() {
     const apply = () => {
       rafId = 0;
       const e = pending;
-      const container = containerRef.current;
-      const glow = glowRef.current;
-      if (!e || !container || !glow) return;
-      const rect = container.getBoundingClientRect();
-      const x = (e.clientX - rect.left - rect.width / 2) / rect.width;
-      const y = (e.clientY - rect.top - rect.height / 2) / rect.height;
-      glow.style.background = `radial-gradient(circle at ${50 + x * 20}% ${
-        50 + y * 20
-      }%, rgba(220, 38, 38, 0.18) 0%, transparent 55%)`;
+      const orb = orbRef.current;
+      if (!e || !orb) return;
+      const x = e.clientX / window.innerWidth - 0.5;
+      const y = e.clientY / window.innerHeight - 0.5;
+      orb.style.transform = `translate3d(${(-x * 56).toFixed(1)}px, ${(-y * 40).toFixed(1)}px, 0)`;
     };
 
     const handleMouseMove = (e: MouseEvent) => {
@@ -176,13 +176,14 @@ export default function Hero() {
   //  - 다리는 선이 풀려 "업무 도구 ↔ AI" 연결망으로 바뀌고 (모핑 — BridgeCanvas가 scrollProgress를 읽는다)
   //  - 끝에 한 줄 설명이 나타난다.
   // 고정이 풀린 뒤에는 캔버스가 화면보다 느리게 올라간다.
-  // 스크롤마다 하는 일은 요소 3개의 transform·opacity 갱신뿐이다 (rAF로 한 프레임에 한 번).
+  // 스크롤마다 하는 일은 요소 몇 개(글·힌트·설명·다리·오브)의 transform·opacity 갱신뿐이다 (rAF로 한 프레임에 한 번).
   useEffect(() => {
     const section = containerRef.current;
     const sticky = stickyRef.current;
     const bridge = bridgeRef.current;
     const contentEl = contentRef.current;
     const hint = hintRef.current;
+    const orb = orbRef.current;
     if (!pinned || !section || !sticky || !bridge || !contentEl || !hint) return;
 
     const clamp = (x: number) => Math.min(Math.max(x, 0), 1);
@@ -214,6 +215,9 @@ export default function Hero() {
 
       const exit = clamp((y - pinLen) / vh);
       bridge.style.transform = `translate3d(0, ${exit * vh * 0.3}px, 0)`;
+
+      // 다리가 연결망으로 바뀌는 동안 모핑 오브는 옅어져 연결망 노드를 가리지 않는다
+      if (orb) orb.style.opacity = String(1 - p * 0.7);
     };
 
     const measure = () => {
@@ -242,6 +246,7 @@ export default function Hero() {
       if (rafId) cancelAnimationFrame(rafId);
       scrollProgress.current = 0;
       sticky.style.top = "";
+      if (orb) orb.style.opacity = "";
       for (const el of [contentEl, hint, bridge]) {
         el.style.opacity = "";
         el.style.transform = "";
@@ -250,212 +255,192 @@ export default function Hero() {
     };
   }, [pinned]);
 
-  const scrollToAbout = () => {
-    const element = document.getElementById("about");
-    if (element) {
-      element.scrollIntoView({ behavior: "smooth" });
-    }
+  const scrollToNext = () => {
+    document.getElementById("ax")?.scrollIntoView({ behavior: "smooth" });
   };
 
+  // 등장 순서: 라벨 → h1 줄들 → 설명 → 버튼 → 수치 (80~120ms 간격)
+  const lineDelay = (i: number) => 0.35 + i * 0.12;
+  const afterLines = lineDelay(t.lines.length);
+
   return (
-    <section id="hero" ref={containerRef} className="relative bg-black">
+    <section id="hero" ref={containerRef} className="relative bg-ink">
       {/* 화면에 고정되는 히어로 본체 — 아래 여백(고정 구간)을 스크롤하는 동안 자리를 지킨다.
           글이 화면보다 길면 top을 음수로 잡아 글 끝이 화면 아래에 닿은 뒤 고정된다(스크롤 연출 effect가 계산). */}
       <div
         ref={stickyRef}
         className="sticky top-0 min-h-screen flex items-center justify-center overflow-hidden"
       >
-      {/* Background — 그리드와 와이어프레임 다리(2D 캔버스). 다리는 모든 기기에 그린다 */}
-      <div className="absolute inset-0 grid-pattern opacity-60" aria-hidden />
-      {show3D && (
-        <div ref={bridgeRef} className="absolute inset-0 pointer-events-none" aria-hidden>
-          <BridgeCanvas
-            lowFps={!animate3D || !isDesktop}
-            active={heroVisible}
-            scroll={scrollProgress}
-            labels={t.network}
-          />
-        </div>
-      )}
-
-      {/* Scrim — 선이 가는 다리가 묻히지 않도록 옅게, 아래쪽만 다음 섹션으로 자연스럽게 어둡힌다 */}
-      <div className="absolute inset-0 pointer-events-none bg-gradient-to-b from-black/10 via-black/30 to-black" />
-      <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_center,_rgba(0,0,0,0.45)_0%,_transparent_45%,_rgba(0,0,0,0.5)_100%)]" />
-
-      {/* Mouse-tracked red glow (rAF로 직접 갱신 — React 리렌더 없음) */}
-      <div
-        ref={glowRef}
-        className="absolute inset-0 opacity-60 pointer-events-none"
-        style={{
-          background:
-            "radial-gradient(circle at 50% 50%, rgba(220, 38, 38, 0.18) 0%, transparent 55%)",
-        }}
-      />
-
-      {/* Content */}
-      <div
-        ref={contentRef}
-        className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-20 text-center"
-      >
-
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.5 }}
-          className="flex items-center justify-center gap-2 mb-6"
-        >
-          <Sparkle weight="fill" className="w-5 h-5 text-red-400" />
-          <span className="text-red-400 text-sm tracking-widest uppercase font-medium [text-shadow:0_0_12px_rgba(220,38,38,0.6)]">
-            {t.subtitle}
-          </span>
-          <Sparkle weight="fill" className="w-5 h-5 text-red-400" />
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.7 }}
-          className="mb-6"
-        >
-          <Image
-            src="/logo_white.png"
-            alt="RED BRIDGE DEV"
-            width={500}
-            height={120}
-            className="h-12 sm:h-14 md:h-16 w-auto mx-auto drop-shadow-[0_8px_32px_rgba(0,0,0,0.6)]"
-            priority
-          />
-        </motion.div>
-
-        {/* 가장 큰 요소는 로고가 아니라 메시지 — 페이지의 h1 */}
-        <motion.h1
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.9 }}
-          className="text-3xl sm:text-5xl lg:text-6xl font-bold leading-tight tracking-tight mb-6 max-w-4xl mx-auto text-white [text-shadow:0_2px_16px_rgba(0,0,0,0.8)]"
-        >
-          {t.tagline1}
-          <br className="hidden sm:block" />{" "}
-          <span className="text-red-400">{t.taglineHighlight}</span> {t.tagline2}
-        </motion.h1>
-
-        <motion.p
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 1.1 }}
-          className="text-lg sm:text-xl mb-10 max-w-2xl mx-auto text-gray-300 [text-shadow:0_2px_12px_rgba(0,0,0,0.8)]"
-        >
-          {t.description}
-        </motion.p>
-
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 1.3 }}
-          className="flex flex-col sm:flex-row gap-4 justify-center"
-        >
-          <motion.a
-            href="#contact"
-            onClick={(e) => {
-              e.preventDefault();
-              trackEvent("cta_click", { location: "hero", label: "contact" });
-              document
-                .getElementById("contact")
-                ?.scrollIntoView({ behavior: "smooth" });
-            }}
-            className="btn-primary px-8 py-4"
-            whileHover={{
-              scale: 1.05,
-              boxShadow: "0 0 50px rgba(220, 38, 38, 0.6)",
-            }}
-            whileTap={{ scale: 0.95 }}
-          >
-            <span className="flex items-center gap-2">
-              {t.ctaPrimary}
-              <motion.span
-                animate={{ x: [0, 5, 0] }}
-                transition={{ repeat: Infinity, duration: 1.5 }}
-              >
-                →
-              </motion.span>
-            </span>
-          </motion.a>
-
-          <motion.a
-            href="#portfolio"
-            onClick={(e) => {
-              e.preventDefault();
-              trackEvent("cta_click", { location: "hero", label: "portfolio" });
-              document
-                .getElementById("portfolio")
-                ?.scrollIntoView({ behavior: "smooth" });
-            }}
-            className="btn-secondary px-8 py-4"
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-          >
-            {t.ctaSecondary}
-          </motion.a>
-        </motion.div>
-
-        {/* Stats on glass */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 1.5 }}
-          className="mt-20 rounded-3xl p-6 sm:p-8 grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-4 max-w-4xl mx-auto border border-white/15 bg-white/5 shadow-[0_10px_40px_rgba(0,0,0,0.35)]"
-        >
-          {t.stats.map((stat, index) => (
-            <div key={stat.label} className="text-center">
-              <motion.div
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{ delay: 1.7 + index * 0.1, type: "spring" }}
-                className="text-3xl sm:text-4xl font-bold text-red-400 mb-2 [text-shadow:0_0_20px_rgba(220,38,38,0.5)]"
-              >
-                {stat.value}
-              </motion.div>
-              <div className="text-sm text-gray-300">{stat.label}</div>
-            </div>
-          ))}
-        </motion.div>
-      </div>
-
-      {/* 모핑이 끝날 때 나타나는 한 줄 설명 */}
-      {pinned && (
+        {/* 격자 — 가운데만 보이고 가장자리로 사라진다 */}
         <div
-          ref={captionRef}
-          className="absolute inset-x-0 bottom-[9%] z-10 px-6 text-center pointer-events-none opacity-0"
-        >
-          <p className="text-xl sm:text-3xl font-bold tracking-tight text-white [text-shadow:0_2px_16px_rgba(0,0,0,0.9)]">
-            {t.morphTitle}
-          </p>
-          <p className="mt-2 text-sm sm:text-base text-gray-300 [text-shadow:0_2px_12px_rgba(0,0,0,0.9)]">
-            {t.morphSub}
-          </p>
-        </div>
-      )}
+          className="absolute inset-0 grid-pattern [mask-image:radial-gradient(ellipse_70%_60%_at_50%_42%,#000_25%,transparent_75%)]"
+          aria-hidden
+        />
 
-      {/* Scroll indicator */}
-      <div ref={hintRef} className="absolute bottom-8 left-1/2 -translate-x-1/2 z-10">
-      <motion.button
-        onClick={scrollToAbout}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 2 }}
-        className="text-gray-300 hover:text-red-400 transition-colors cursor-pointer"
-        aria-label={language === "ko" ? "다음 섹션으로 스크롤" : "Scroll to next section"}
-      >
-        <motion.div
-          animate={{ y: [0, 10, 0] }}
-          transition={{ repeat: Infinity, duration: 2 }}
-          className="flex flex-col items-center gap-2"
+        {/* 모핑 오브 — 포인터 패럴랙스는 바깥 래퍼(orbRef)가, 모핑은 안쪽 레이어가 맡는다 */}
+        <div
+          ref={orbRef}
+          className="absolute inset-0 pointer-events-none transition-transform duration-700 ease-out"
+          aria-hidden
         >
-          <span className="text-xs tracking-widest uppercase">{t.scroll}</span>
-          <CaretDown size={24} weight="bold" />
-        </motion.div>
-      </motion.button>
-      </div>
+          <MorphOrb
+            size={760}
+            className="left-1/2 top-[38%] -translate-x-1/2 -translate-y-1/2 opacity-70 md:left-auto md:right-[-14%] md:top-[46%] md:translate-x-0 md:opacity-90"
+          />
+        </div>
+
+        {show3D && (
+          <div ref={bridgeRef} className="absolute inset-0 pointer-events-none" aria-hidden>
+            <BridgeCanvas
+              lowFps={!animate3D || !isDesktop}
+              active={heroVisible}
+              scroll={scrollProgress}
+              labels={t.network}
+            />
+          </div>
+        )}
+
+        {/* Scrim — 선이 가는 다리가 묻히지 않도록 옅게, 아래쪽만 다음 섹션으로 자연스럽게 어둡힌다 */}
+        <div className="absolute inset-0 pointer-events-none bg-gradient-to-b from-ink/0 via-ink/25 to-ink" />
+        <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_center,_rgba(7,8,11,0.55)_0%,_transparent_50%)]" />
+
+        {/* Content */}
+        <div
+          ref={contentRef}
+          className="relative z-10 mx-auto max-w-7xl px-4 pb-20 pt-32 text-center sm:px-6 lg:px-8"
+        >
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.2, ease: EASE_SIGNAL }}
+            className="inline-flex items-center gap-3 rounded-full border border-border-strong bg-surface/70 px-4 py-2 font-mono text-[11px] tracking-[0.06em] text-[#c9cdd8] sm:text-[13px]"
+          >
+            <span className="relative h-2 w-2 shrink-0" aria-hidden>
+              <span className="absolute inset-0 rounded-full bg-volt" />
+              <span className="signal-ping absolute inset-0 rounded-full bg-volt" />
+            </span>
+            {t.eyebrow}
+          </motion.div>
+
+          {/* 가장 큰 요소는 로고가 아니라 메시지 — 페이지의 h1. 줄마다 마스크 안에서 올라온다 */}
+          <h1 className="mx-auto mt-8 max-w-6xl font-display text-[clamp(38px,6vw,88px)] font-bold leading-[1.06] tracking-[-0.045em] text-paper [text-shadow:0_2px_24px_rgba(7,8,11,0.85)]">
+            {t.lines.map((line, i) => (
+              <span key={line.text} className="block overflow-hidden pb-[0.06em]">
+                <motion.span
+                  className={`block ${line.accent ? "text-volt" : ""}`}
+                  initial={{ y: "110%" }}
+                  animate={{ y: "0%" }}
+                  transition={{ duration: 1, delay: lineDelay(i), ease: EASE_SIGNAL }}
+                >
+                  {line.text}
+                </motion.span>
+              </span>
+            ))}
+          </h1>
+
+          <motion.p
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.9, delay: afterLines, ease: EASE_SIGNAL }}
+            className="mx-auto mt-8 max-w-2xl text-[17px] leading-[1.7] text-[#c9cdd8] sm:text-[19px] [text-shadow:0_2px_12px_rgba(7,8,11,0.9)]"
+          >
+            {t.description}
+          </motion.p>
+
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.9, delay: afterLines + 0.1, ease: EASE_SIGNAL }}
+            className="mt-10 flex flex-col justify-center gap-3 sm:flex-row"
+          >
+            <a
+              href="#contact"
+              onClick={(e) => {
+                e.preventDefault();
+                trackEvent("cta_click", { location: "hero", label: "contact" });
+                document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
+              }}
+              className="btn-primary group px-8 py-4 text-[17px]"
+            >
+              {t.ctaPrimary}
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden className="transition-transform duration-300 group-hover:translate-x-1">
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </a>
+            <a
+              href="#portfolio"
+              onClick={(e) => {
+                e.preventDefault();
+                trackEvent("cta_click", { location: "hero", label: "portfolio" });
+                document.getElementById("portfolio")?.scrollIntoView({ behavior: "smooth" });
+              }}
+              className="btn-secondary px-8 py-4 text-[17px]"
+            >
+              {t.ctaSecondary}
+            </a>
+          </motion.div>
+
+          {/* 수치 띠 */}
+          <motion.dl
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.9, delay: afterLines + 0.25, ease: EASE_SIGNAL }}
+            className="mx-auto mt-16 grid max-w-4xl grid-cols-2 overflow-hidden rounded-3xl border border-border bg-surface/80 sm:grid-cols-4"
+          >
+            {t.stats.map((stat, index) => (
+              <div
+                key={stat.label}
+                className={`flex flex-col-reverse px-5 py-6 text-left ${index % 2 === 1 ? "border-l border-border" : ""} ${
+                  index >= 2 ? "border-t border-border sm:border-t-0" : ""
+                } ${index === 2 ? "sm:border-l" : ""}`}
+              >
+                <dt className="mt-1.5 text-sm text-mist">{stat.label}</dt>
+                <dd
+                  className={`font-display text-3xl font-bold tracking-[-0.03em] sm:text-4xl ${
+                    index === t.stats.length - 1 ? "text-volt" : "text-paper"
+                  }`}
+                >
+                  {stat.value}
+                </dd>
+              </div>
+            ))}
+          </motion.dl>
+        </div>
+
+        {/* 모핑이 끝날 때 나타나는 한 줄 설명 */}
+        {pinned && (
+          <div
+            ref={captionRef}
+            className="absolute inset-x-0 bottom-[9%] z-10 px-6 text-center pointer-events-none opacity-0"
+          >
+            <p className="font-mono text-xs tracking-[0.08em] text-volt">AX — DATA × AI</p>
+            <p className="mt-3 font-display text-2xl font-bold tracking-[-0.03em] text-paper sm:text-4xl [text-shadow:0_2px_16px_rgba(7,8,11,0.9)]">
+              {t.morphTitle}
+            </p>
+            <p className="mt-2 text-sm text-mist sm:text-base [text-shadow:0_2px_12px_rgba(7,8,11,0.9)]">
+              {t.morphSub}
+            </p>
+          </div>
+        )}
+
+        {/* 스크롤 힌트 — 세로선이 위에서 아래로 흘러내린다 */}
+        {/* 낮은 화면(높이 960px 미만)에서는 수치 띠와 겹치므로 숨긴다 */}
+        <div ref={hintRef} className="absolute bottom-8 left-1/2 z-10 hidden -translate-x-1/2 [@media(min-height:960px)]:block">
+          <motion.button
+            type="button"
+            onClick={scrollToNext}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: afterLines + 0.6 }}
+            className="flex flex-col items-center gap-3 text-mist transition-colors hover:text-volt"
+            aria-label={language === "ko" ? "다음 섹션으로 스크롤" : "Scroll to next section"}
+          >
+            <span className="font-mono text-[11px] uppercase tracking-[0.2em]">{t.scroll}</span>
+            <span className="relative block h-10 w-px overflow-hidden bg-border-strong" aria-hidden>
+              <span className="scroll-line absolute inset-0 bg-volt" />
+            </span>
+          </motion.button>
+        </div>
       </div>
 
       {/* 고정 구간 — 이 높이만큼 스크롤하는 동안 히어로가 화면에 머물며 다리가 연결망으로 바뀐다 */}

@@ -1,54 +1,68 @@
 "use client";
 
-import { useTheme } from "@/context/ThemeContext";
+import { Reveal } from "@/components/ui/motion";
 
 interface SectionHeaderProps {
-  /** 작은 빨간 대문자 라벨 (예: OUR SERVICES) */
+  /** 섹션 번호 (예: "02") — 볼트색으로 표시 */
+  index?: string;
+  /** 작은 모노 라벨 (예: SERVICES) */
   eyebrow: string;
   title: string;
-  /** 제목 중 빨간색으로 강조할 뒷부분 */
+  /** 제목 중 볼트색으로 강조할 뒷부분 */
   highlight?: string;
   description?: string;
+  /** 설명을 제목 오른쪽에 둔다 (넓은 화면) */
+  split?: boolean;
   className?: string;
 }
 
-/* 모든 랜딩 섹션이 공유하는 헤더 패턴 — eyebrow · 제목(+강조어) · 설명 */
+/* 모든 랜딩 섹션이 공유하는 헤더 — 번호 · 라벨 / 큰 제목(+강조어) / 설명. 왼쪽 정렬 */
 export default function SectionHeader({
+  index,
   eyebrow,
   title,
   highlight,
   description,
+  split = false,
   className = "",
 }: SectionHeaderProps) {
-  const { theme } = useTheme();
-  const dark = theme === "dark";
   return (
-    <div className={`text-center ${className}`}>
-      <span className="text-red-500 text-sm tracking-widest uppercase font-medium">
-        {eyebrow}
-      </span>
-      <h2
-        className={`mt-4 text-4xl sm:text-5xl font-bold ${
-          dark ? "text-white" : "text-gray-900"
-        }`}
+    <div className={className}>
+      <Reveal className="eyebrow flex items-center gap-3">
+        {index && <span className="text-volt">{index}</span>}
+        <span aria-hidden className="h-px w-10 bg-border-strong" />
+        <span>{eyebrow}</span>
+      </Reveal>
+      <div
+        className={
+          split
+            ? "mt-5 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-16"
+            : "mt-5"
+        }
       >
-        {title}
-        {highlight && (
-          <>
-            {" "}
-            <span className="text-red-500">{highlight}</span>
-          </>
+        <Reveal delay={0.08} className={split ? "lg:flex-[1.3]" : ""}>
+          <h2 className="font-display text-[clamp(34px,4.6vw,60px)] font-bold leading-[1.14] tracking-[-0.035em] text-paper">
+            {title}
+            {highlight && (
+              <>
+                {" "}
+                <span className="text-volt">{highlight}</span>
+              </>
+            )}
+          </h2>
+        </Reveal>
+        {description && (
+          <Reveal delay={0.16} className={split ? "lg:flex-1" : ""}>
+            <p
+              className={`text-[17px] leading-[1.75] text-mist ${
+                split ? "" : "mt-5 max-w-2xl"
+              }`}
+            >
+              {description}
+            </p>
+          </Reveal>
         )}
-      </h2>
-      {description && (
-        <p
-          className={`mt-6 text-xl max-w-3xl mx-auto leading-relaxed ${
-            dark ? "text-gray-400" : "text-gray-600"
-          }`}
-        >
-          {description}
-        </p>
-      )}
+      </div>
     </div>
   );
 }

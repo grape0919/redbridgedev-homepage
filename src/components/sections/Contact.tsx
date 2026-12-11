@@ -1,7 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { motion, useInView } from "framer-motion";
+import { useState } from "react";
 import {
   Envelope,
   Phone,
@@ -12,9 +11,9 @@ import {
   WarningCircle,
   CircleNotch,
 } from "@phosphor-icons/react";
-import { useTheme } from "@/context/ThemeContext";
 import { useLanguage } from "@/context/LanguageContext";
 import SectionHeader from "@/components/ui/SectionHeader";
+import { MorphOrb, Reveal } from "@/components/ui/motion";
 
 import { openChannelTalk, openChannelTalkWithMessage } from "@/components/ui/ChannelTalk";
 import { trackEvent } from "@/lib/analytics";
@@ -36,7 +35,7 @@ const contactInfoData = {
     {
       icon: MapPin,
       label: "주소",
-      value: "서울특별시 중구",
+      value: "경기도 안산시 상록구",
       href: "",
     },
   ],
@@ -56,7 +55,7 @@ const contactInfoData = {
     {
       icon: MapPin,
       label: "Address",
-      value: "Jung-gu, Seoul, Korea",
+      value: "Sangnok-gu, Ansan-si, Gyeonggi-do, Korea",
       href: "",
     },
   ],
@@ -64,9 +63,9 @@ const contactInfoData = {
 
 const content = {
   ko: {
-    subtitle: "Contact Us",
-    title: "프로젝트",
-    titleHighlight: "문의",
+    subtitle: "Contact",
+    title: "새 프로젝트든, 반복 업무든",
+    titleHighlight: "알려주세요",
     description: "새 프로젝트든, 줄이고 싶은 반복 업무든 편하게 알려주세요. 기획서가 없어도 괜찮습니다",
     contactTitle: "연락처",
     quickContact: "빠른 연락",
@@ -129,9 +128,9 @@ const content = {
     },
   },
   en: {
-    subtitle: "Contact Us",
-    title: "Project",
-    titleHighlight: "Inquiry",
+    subtitle: "Contact",
+    title: "A new project or repetitive work —",
+    titleHighlight: "tell us",
     description: "A new project or repetitive work you want to cut down — tell us about it. No spec required",
     contactTitle: "Contact",
     quickContact: "Quick Contact",
@@ -198,9 +197,6 @@ const content = {
 type FormStatus = "idle" | "loading" | "success" | "error";
 
 export default function Contact() {
-  const ref = useRef<HTMLDivElement>(null);
-  const isInView = useInView(ref, { once: true, margin: "-100px" });
-  const { theme } = useTheme();
   const { language } = useLanguage();
 
   const t = content[language];
@@ -283,308 +279,254 @@ export default function Contact() {
     return `mailto:contact@redbridgedev.ai.kr?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
   };
 
+  const label = "mb-2 block font-mono text-xs tracking-[0.04em] text-text-muted";
+
   return (
-    <section id="contact" className={`relative py-32 overflow-hidden ${
-      theme === "dark" ? "bg-black" : "bg-gray-50"
-    }`}>
-      {/* Ambient liquid-glass refraction source */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div
-          className={`glass-ambient animate-drift top-[5%] left-[10%] w-[560px] h-[560px] ${
-            theme === "dark" ? "bg-red-600" : "bg-red-300"
-          }`}
+    <section id="contact" className="relative overflow-hidden py-32">
+      <div aria-hidden className="absolute inset-0 grid-pattern [mask-image:radial-gradient(ellipse_60%_50%_at_70%_60%,#000_20%,transparent_75%)]" />
+      <MorphOrb size={640} intensity={0.5} className="-right-[180px] bottom-[-160px]" />
+
+      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <SectionHeader
+          index="07"
+          eyebrow={t.subtitle}
+          title={t.title}
+          highlight={t.titleHighlight}
+          description={t.description}
         />
-      </div>
 
-      <div ref={ref} className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Section header */}
-        <motion.div
-          initial={{ opacity: 0, y: 50 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.8 }}
-          className="text-center mb-16"
-        >
-          <SectionHeader
-            eyebrow={t.subtitle}
-            title={t.title}
-            highlight={t.titleHighlight}
-            description={t.description}
-          />
-        </motion.div>
+        <div className="mt-14 grid gap-10 lg:grid-cols-5 lg:gap-12">
+          {/* 연락처 · 빠른 연락 · 운영 시간 */}
+          <Reveal className="space-y-8 lg:col-span-2">
+            <ul className="border-b border-border">
+              {contactInfo.map((info) => {
+                const inner = (
+                  <>
+                    <info.icon weight="regular" className="h-5 w-5 shrink-0 text-volt" aria-hidden />
+                    <span className="w-16 shrink-0 font-mono text-xs text-text-muted">{info.label}</span>
+                    <span className="min-w-0 break-all font-medium text-paper transition-colors group-hover:text-volt">
+                      {info.value}
+                    </span>
+                  </>
+                );
+                return (
+                  <li key={info.label} className="border-t border-border">
+                    {/* 주소처럼 연결할 곳이 없는 항목은 링크 대신 일반 줄로 렌더 */}
+                    {info.href ? (
+                      <a href={info.href} className="group flex min-h-16 items-center gap-4 py-4">
+                        {inner}
+                      </a>
+                    ) : (
+                      <div className="flex min-h-16 items-center gap-4 py-4">{inner}</div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
 
-        <div className="grid lg:grid-cols-5 gap-12">
-          {/* Contact info */}
-          <motion.div
-            initial={{ opacity: 0, x: -50 }}
-            animate={isInView ? { opacity: 1, x: 0 } : {}}
-            transition={{ duration: 0.8, delay: 0.2 }}
-            className="lg:col-span-2 space-y-8"
-          >
-            <div>
-              <h3 className={`text-xl font-bold mb-5 ${theme === "dark" ? "text-white" : "text-gray-900"}`}>{t.contactTitle}</h3>
-              <div className="space-y-6">
-                {contactInfo.map((info) => (
-                  // 주소처럼 연결할 곳이 없는 항목은 링크 대신 일반 카드로 렌더
-                  <a
-                    key={info.label}
-                    {...(info.href ? { href: info.href } : { role: "presentation" })}
-                    className="glass-panel flex items-center gap-4 group p-4 rounded-2xl"
-                  >
-                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-red-500 to-red-700 p-0.5 shadow-[0_4px_16px_rgba(220,38,38,0.3)] flex-shrink-0">
-                      <div
-                        className={`w-full h-full rounded-xl flex items-center justify-center ${
-                          theme === "dark" ? "bg-gray-900/70" : "bg-white/70"
-                        }`}
-                      >
-                        <info.icon weight="duotone" className="w-5 h-5 text-red-500" />
-                      </div>
-                    </div>
-                    <div>
-                      <p className={`text-sm ${theme === "dark" ? "text-gray-400" : "text-gray-500"}`}>
-                        {info.label}
-                      </p>
-                      <p className={`group-hover:text-red-400 transition-colors font-medium ${theme === "dark" ? "text-white" : "text-gray-900"}`}>
-                        {info.value}
-                      </p>
-                    </div>
-                  </a>
-                ))}
-              </div>
+            <button
+              type="button"
+              onClick={() => {
+                trackEvent("chat_open", { location: "contact_quick" });
+                openChannelTalk();
+              }}
+              className="btn-primary w-full py-4 text-base"
+            >
+              <ChatCircle weight="bold" className="h-5 w-5" aria-hidden />
+              {t.chatButton}
+            </button>
+
+            <div className="rounded-3xl border border-border bg-surface p-6">
+              <p className="eyebrow">{t.businessHours}</p>
+              <dl className="mt-4 space-y-2 text-[15px] text-[#c9cdd8]">
+                <div className="flex justify-between gap-4">
+                  <dt className="text-text-muted">{t.weekdays}</dt>
+                  <dd className="font-mono">09:00 – 18:00</dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-text-muted">{t.lunchTime}</dt>
+                  <dd className="font-mono">12:00 – 13:00</dd>
+                </div>
+              </dl>
+              <p className="mt-4 text-sm text-text-muted">{t.urgentNotice}</p>
             </div>
+          </Reveal>
 
-            {/* Quick contact buttons */}
-            <div>
-              <h3 className={`text-xl font-bold mb-4 ${theme === "dark" ? "text-white" : "text-gray-900"}`}>{t.quickContact}</h3>
-              <div className="flex flex-col gap-4">
-                <motion.button
-                  onClick={() => {
-                    trackEvent("chat_open", { location: "contact_quick" });
-                    openChannelTalk();
-                  }}
-                  className="btn-primary w-full py-4 gap-3"
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                >
-                  <ChatCircle weight="duotone" className="w-5 h-5" />
-                  {t.chatButton}
-                </motion.button>
-              </div>
-            </div>
-
-            {/* Business hours */}
-            <div className="glass-panel p-6 rounded-2xl">
-              <h4 className={`text-lg font-semibold mb-4 ${theme === "dark" ? "text-white" : "text-gray-900"}`}>
-                {t.businessHours}
-              </h4>
-              <div className={`space-y-2 ${theme === "dark" ? "text-gray-300" : "text-gray-700"}`}>
-                <p>
-                  <span className={theme === "dark" ? "text-gray-400" : "text-gray-500"}>{t.weekdays}:</span> 09:00 - 18:00
-                </p>
-                <p>
-                  <span className={theme === "dark" ? "text-gray-400" : "text-gray-500"}>{t.lunchTime}:</span> 12:00 - 13:00
-                </p>
-                <p className={`text-sm mt-4 ${theme === "dark" ? "text-gray-400" : "text-gray-500"}`}>
-                  {t.urgentNotice}
-                </p>
-              </div>
-            </div>
-          </motion.div>
-
-          {/* Contact form */}
-          <motion.div
-            initial={{ opacity: 0, x: 50 }}
-            animate={isInView ? { opacity: 1, x: 0 } : {}}
-            transition={{ duration: 0.8, delay: 0.4 }}
-            className="lg:col-span-3"
-          >
-            <form onSubmit={handleSubmit} className="glass-panel rounded-3xl p-6 sm:p-8 space-y-6">
-              <div className="grid sm:grid-cols-2 gap-6">
+          {/* 문의 양식 — 보내면 작성 내용이 채널톡 입력창에 채워진다 */}
+          <Reveal delay={0.1} className="lg:col-span-3">
+            <form
+              onSubmit={handleSubmit}
+              className="space-y-6 rounded-3xl border border-border bg-surface p-6 sm:p-10"
+            >
+              <div className="grid gap-6 sm:grid-cols-2">
                 <div>
-                  <label className={`block text-sm font-medium mb-2 ${theme === "dark" ? "text-gray-400" : "text-gray-600"}`}>
+                  <label htmlFor="contact-name" className={label}>
                     {t.form.name} *
                   </label>
                   <input
+                    id="contact-name"
                     type="text"
                     name="name"
                     value={formData.name}
                     onChange={handleInputChange}
                     required
-                    className={`glass-input ${theme === "dark" ? "text-white" : "text-gray-900"}`}
+                    autoComplete="name"
+                    className="glass-input"
                     placeholder={t.form.namePlaceholder}
                   />
                 </div>
                 <div>
-                  <label className={`block text-sm font-medium mb-2 ${theme === "dark" ? "text-gray-400" : "text-gray-600"}`}>
+                  <label htmlFor="contact-email" className={label}>
                     {t.form.email} *
                   </label>
                   <input
+                    id="contact-email"
                     type="email"
                     name="email"
                     value={formData.email}
                     onChange={handleInputChange}
                     required
-                    className={`glass-input ${theme === "dark" ? "text-white" : "text-gray-900"}`}
+                    autoComplete="email"
+                    className="glass-input"
                     placeholder="email@example.com"
                   />
                 </div>
               </div>
 
-              <div className="grid sm:grid-cols-2 gap-6">
+              <div className="grid gap-6 sm:grid-cols-2">
                 <div>
-                  <label className={`block text-sm font-medium mb-2 ${theme === "dark" ? "text-gray-400" : "text-gray-600"}`}>
+                  <label htmlFor="contact-company" className={label}>
                     {t.form.company}
                   </label>
                   <input
+                    id="contact-company"
                     type="text"
                     name="company"
                     value={formData.company}
                     onChange={handleInputChange}
-                    className={`glass-input ${theme === "dark" ? "text-white" : "text-gray-900"}`}
+                    autoComplete="organization"
+                    className="glass-input"
                     placeholder={t.form.companyPlaceholder}
                   />
                 </div>
                 <div>
-                  <label className={`block text-sm font-medium mb-2 ${theme === "dark" ? "text-gray-400" : "text-gray-600"}`}>
+                  <label htmlFor="contact-type" className={label}>
                     {t.form.projectType} *
                   </label>
                   <select
+                    id="contact-type"
                     name="projectType"
                     value={formData.projectType}
                     onChange={handleInputChange}
                     required
-                    className={`glass-input ${theme === "dark" ? "text-white" : "text-gray-900"}`}
+                    className="glass-input"
                   >
-                    <option value="" className={theme === "dark" ? "bg-gray-900" : "bg-white"}>
-                      {t.form.selectPlaceholder}
-                    </option>
-                    <option value="web" className={theme === "dark" ? "bg-gray-900" : "bg-white"}>
-                      {t.form.projectTypes.web}
-                    </option>
-                    <option value="app" className={theme === "dark" ? "bg-gray-900" : "bg-white"}>
-                      {t.form.projectTypes.app}
-                    </option>
-                    <option value="solution" className={theme === "dark" ? "bg-gray-900" : "bg-white"}>
-                      {t.form.projectTypes.solution}
-                    </option>
-                    <option value="consulting" className={theme === "dark" ? "bg-gray-900" : "bg-white"}>
-                      {t.form.projectTypes.consulting}
-                    </option>
-                    <option value="ax" className={theme === "dark" ? "bg-gray-900" : "bg-white"}>
-                      {t.form.projectTypes.ax}
-                    </option>
-                    <option value="other" className={theme === "dark" ? "bg-gray-900" : "bg-white"}>
-                      {t.form.projectTypes.other}
-                    </option>
+                    <option value="">{t.form.selectPlaceholder}</option>
+                    {(Object.keys(t.form.projectTypes) as (keyof typeof t.form.projectTypes)[]).map((key) => (
+                      <option key={key} value={key}>
+                        {t.form.projectTypes[key]}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>
 
-              <div>
-                <label className={`block text-sm font-medium mb-2 ${theme === "dark" ? "text-gray-400" : "text-gray-600"}`}>
-                  {t.form.budget}
-                </label>
-                <select
-                  name="budget"
-                  value={formData.budget}
-                  onChange={handleInputChange}
-                  className={`glass-input ${theme === "dark" ? "text-white" : "text-gray-900"}`}
-                >
-                  <option value="" className={theme === "dark" ? "bg-gray-900" : "bg-white"}>
-                    {t.form.selectPlaceholder}
-                  </option>
-                  <option value="under1000" className={theme === "dark" ? "bg-gray-900" : "bg-white"}>
-                    {t.form.budgets.under1000}
-                  </option>
-                  <option value="1000-3000" className={theme === "dark" ? "bg-gray-900" : "bg-white"}>
-                    {t.form.budgets["1000-3000"]}
-                  </option>
-                  <option value="3000-5000" className={theme === "dark" ? "bg-gray-900" : "bg-white"}>
-                    {t.form.budgets["3000-5000"]}
-                  </option>
-                  <option value="5000-1억" className={theme === "dark" ? "bg-gray-900" : "bg-white"}>
-                    {t.form.budgets["5000-1억"]}
-                  </option>
-                  <option value="over1억" className={theme === "dark" ? "bg-gray-900" : "bg-white"}>
-                    {t.form.budgets.over1억}
-                  </option>
-                  <option value="미정" className={theme === "dark" ? "bg-gray-900" : "bg-white"}>
-                    {t.form.budgets.미정}
-                  </option>
-                </select>
-              </div>
+              {/* 예산 — 고르면 볼트로 채워지는 알약 버튼 */}
+              <fieldset>
+                <legend className={label}>{t.form.budget}</legend>
+                <div className="flex flex-wrap gap-2">
+                  {(Object.keys(t.form.budgets) as (keyof typeof t.form.budgets)[]).map((key) => {
+                    const selected = formData.budget === key;
+                    return (
+                      <label
+                        key={key}
+                        className={`cursor-pointer rounded-full border px-4 py-2.5 text-sm transition-colors duration-200 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-volt ${
+                          selected
+                            ? "border-volt bg-volt font-semibold text-ink"
+                            : "border-border-strong text-[#c9cdd8] hover:border-volt hover:text-paper"
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="budget"
+                          value={key}
+                          checked={selected}
+                          onChange={handleInputChange}
+                          className="sr-only"
+                        />
+                        {t.form.budgets[key]}
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
 
               <div>
-                <label className={`block text-sm font-medium mb-2 ${theme === "dark" ? "text-gray-400" : "text-gray-600"}`}>
+                <label htmlFor="contact-message" className={label}>
                   {t.form.message} *
                 </label>
                 <textarea
+                  id="contact-message"
                   name="message"
                   value={formData.message}
                   onChange={handleInputChange}
                   required
                   rows={5}
-                  className={`glass-input resize-none ${theme === "dark" ? "text-white" : "text-gray-900"}`}
+                  className="glass-input resize-none"
                   placeholder={t.form.messagePlaceholder}
                 />
               </div>
 
-              <motion.button
+              <button
                 type="submit"
                 disabled={formStatus === "loading" || formStatus === "success"}
                 aria-live="polite"
-                className={`w-full py-4 rounded-full text-white font-medium flex items-center justify-center gap-2 transition-all ${
+                className={`group flex min-h-14 w-full items-center justify-center gap-2 rounded-full font-semibold transition-[transform,background-color,box-shadow] duration-300 ${
                   formStatus === "success"
-                    ? "bg-green-600"
+                    ? "bg-surface-hover text-volt ring-1 ring-volt"
                     : formStatus === "error"
-                    ? "bg-red-600"
-                    : "bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600"
+                    ? "bg-red-600 text-white"
+                    : "bg-volt text-ink hover:-translate-y-0.5 hover:shadow-[0_12px_32px_-12px_rgba(200,255,60,0.7)]"
                 }`}
-                whileHover={
-                  formStatus === "idle" ? { scale: 1.02 } : {}
-                }
-                whileTap={formStatus === "idle" ? { scale: 0.98 } : {}}
               >
                 {formStatus === "loading" ? (
                   <>
-                    <CircleNotch weight="bold" className="w-5 h-5 animate-spin" />
+                    <CircleNotch weight="bold" className="h-5 w-5 animate-spin" aria-hidden />
                     {t.submit.loading}
                   </>
                 ) : formStatus === "success" ? (
                   <>
-                    <CheckCircle weight="duotone" className="w-5 h-5" />
+                    <CheckCircle weight="bold" className="h-5 w-5" aria-hidden />
                     {t.submit.success}
                   </>
                 ) : formStatus === "error" ? (
                   <>
-                    <WarningCircle weight="duotone" className="w-5 h-5" />
+                    <WarningCircle weight="bold" className="h-5 w-5" aria-hidden />
                     {t.submit.error}
                   </>
                 ) : (
                   <>
-                    <PaperPlaneTilt weight="fill" className="w-5 h-5" />
                     {t.submit.idle}
+                    <PaperPlaneTilt weight="fill" className="h-5 w-5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-1" aria-hidden />
                   </>
                 )}
-              </motion.button>
+              </button>
 
               {formStatus === "success" && (
-                <div
-                  role="status"
-                  className={`text-sm leading-relaxed ${theme === "dark" ? "text-gray-300" : "text-gray-700"}`}
-                >
+                <div role="status" className="text-sm leading-relaxed text-[#c9cdd8]">
                   <p>{t.submit.sentHint}</p>
                   <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
                     <a
                       href={mailtoHref()}
                       onClick={() => trackEvent("generate_lead", { method: "email" })}
-                      className="text-red-500 hover:text-red-400 underline underline-offset-2"
+                      className="text-volt underline underline-offset-2 hover:text-volt-soft"
                     >
                       {t.submit.emailInstead}
                     </a>
                     <button
                       type="button"
                       onClick={() => setFormStatus("idle")}
-                      className={`underline underline-offset-2 ${theme === "dark" ? "text-gray-400 hover:text-white" : "text-gray-500 hover:text-gray-900"}`}
+                      className="text-mist underline underline-offset-2 hover:text-paper"
                     >
                       {t.submit.editAgain}
                     </button>
@@ -592,19 +534,19 @@ export default function Contact() {
                 </div>
               )}
 
-              <p className={`text-xs leading-relaxed ${theme === "dark" ? "text-gray-500" : "text-gray-500"}`}>
+              <p className="text-xs leading-relaxed text-text-muted">
                 {t.submit.consent}{" "}
                 <a
                   href="/개인정보처리방침.pdf"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="underline underline-offset-2 hover:text-red-500"
+                  className="underline underline-offset-2 hover:text-volt"
                 >
                   {t.submit.consentLink}
                 </a>
               </p>
             </form>
-          </motion.div>
+          </Reveal>
         </div>
       </div>
     </section>

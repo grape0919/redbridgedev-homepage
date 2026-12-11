@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
+import { Space_Grotesk, JetBrains_Mono } from "next/font/google";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "./globals.css";
 import { ThemeProvider } from "@/context/ThemeContext";
@@ -9,14 +10,25 @@ import ChannelTalk from "@/components/ui/ChannelTalk";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { GA_MEASUREMENT_ID } from "@/lib/analytics";
 
+// 브랜드 서체: 라틴 디스플레이는 Space Grotesk, 라벨·숫자는 JetBrains Mono (한글은 Pretendard)
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  variable: "--font-space-grotesk",
+});
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  display: "swap",
+  variable: "--font-jetbrains-mono",
+});
+
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#000000" },
-  ],
+  themeColor: "#07080b",
 };
 
 export const metadata: Metadata = {
@@ -166,7 +178,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ko" data-theme="dark" suppressHydrationWarning>
+    <html
+      lang="ko"
+      data-theme="dark"
+      className={`${spaceGrotesk.variable} ${jetbrainsMono.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <script
           id="ga4-init"
@@ -186,24 +203,17 @@ gtag('event', 'page_view', {page_location: window.location.href, page_referrer: 
           }}
         />
         <script async src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`} />
-        {/* 첫 페인트 전에 저장된 테마/언어를 적용 (FOUC 방지) */}
+        {/* 첫 페인트 전에 저장된 언어를 적용 (FOUC 방지). 브랜드가 다크 전용이라 테마는 고정이다 */}
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "(function(){try{var t=localStorage.getItem('theme');if(t==='light'){document.documentElement.setAttribute('data-theme','light');}var l=localStorage.getItem('language');if(l==='en'||(!l&&navigator.language&&!navigator.language.toLowerCase().startsWith('ko'))){document.documentElement.lang='en';}}catch(e){}})();",
+              "(function(){try{var l=localStorage.getItem('language');if(l==='en'||(!l&&navigator.language&&!navigator.language.toLowerCase().startsWith('ko'))){document.documentElement.lang='en';}}catch(e){}})();",
           }}
         />
         <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <link rel="manifest" href="/manifest.json" />
-        {/* Hero LCP 후보 사전 로드 */}
-        <link
-          rel="preload"
-          as="image"
-          href="/logo_white.png"
-          fetchPriority="high"
-        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

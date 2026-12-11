@@ -1,63 +1,35 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
-import { motion, useInView } from "framer-motion";
-import { gsap } from "@/lib/gsap";
-import {
-  ArrowRight,
-  Brain,
-  CaretRight,
-  ClipboardText,
-  MapPin,
-  Notebook,
-  QrCode,
-  Wine,
-} from "@phosphor-icons/react";
 import Link from "next/link";
-import { useTheme } from "@/context/ThemeContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { projects } from "@/components/portfolio/meta";
 import SectionHeader from "@/components/ui/SectionHeader";
-import IconTile from "@/components/ui/IconTile";
+import { MorphOrb, Reveal, useSectionProgress } from "@/components/ui/motion";
 import { trackEvent } from "@/lib/analytics";
 
-
 // 메인 페이지에 노출할 대표 프로젝트 — 데이터는 /portfolio 와 동일한 meta.ts 단일 소스
-const featured: {
-  slug: string;
-  icon: React.ComponentType<{ size?: number; weight?: "duotone" }>;
-  gradient: string;
-}[] = [
-  { slug: "vocaro", icon: Notebook, gradient: "from-red-500 to-orange-500" },
-  { slug: "hospital-queue", icon: ClipboardText, gradient: "from-red-500 to-rose-500" },
-  { slug: "wine-importer", icon: Wine, gradient: "from-red-500 to-red-700" },
-  { slug: "payments", icon: QrCode, gradient: "from-red-500 to-pink-500" },
-  { slug: "ai-backend", icon: Brain, gradient: "from-red-500 to-violet-500" },
-  { slug: "search", icon: MapPin, gradient: "from-red-500 to-amber-500" },
-];
+const featured = ["vocaro", "hospital-queue", "wine-importer", "payments", "ai-backend", "search"];
 
 const content = {
   ko: {
-    subtitle: "Our Work",
-    title: "프로젝트",
-    titleHighlight: "사례",
+    subtitle: "Selected Work",
+    title: "데모가 아니라,",
+    titleHighlight: "지금 돌아가는 서비스",
     description: "고객 프로젝트와 자체 서비스 — 직접 만들고 지금도 운영하는 실제 사례입니다",
-    viewMore: "자세히 보기",
     viewAll: "전체 포트폴리오 보기",
-    moreProjects: "비슷한 프로젝트를 계획 중이신가요?",
-    contactUs: "문의하기",
     live: "운영 중",
+    enterpriseNote:
+      "엔터프라이즈 기술 사례는 핵심 엔지니어가 기업 재직 중 수행한 프로젝트로, 코드는 해당 기업의 비공개 저장소에 있습니다. 상세 내용은 미팅에서 설명드립니다.",
   },
   en: {
-    subtitle: "Our Work",
-    title: "Project",
-    titleHighlight: "Case Studies",
+    subtitle: "Selected Work",
+    title: "Not demos —",
+    titleHighlight: "services running today",
     description: "Client projects and in-house services — real work we built and still run",
-    viewMore: "View Details",
     viewAll: "View Full Portfolio",
-    moreProjects: "Planning a similar project?",
-    contactUs: "Contact Us",
     live: "Live",
+    enterpriseNote:
+      "Enterprise engineering cases were delivered by our lead engineer while employed at the company; the code lives in that company's private repositories. Details can be discussed in a meeting.",
   },
 };
 
@@ -65,196 +37,86 @@ const content = {
 const liveSlugs = new Set(["vocaro", "hospital-queue", "wine-importer"]);
 
 export default function Portfolio() {
-  const ref = useRef<HTMLDivElement>(null);
-  const sectionRef = useRef<HTMLElement>(null);
-  const parallaxBackRef = useRef<HTMLDivElement>(null);
-  const parallaxMidRef = useRef<HTMLDivElement>(null);
-  const isInView = useInView(ref, { once: true, margin: "-100px" });
-  const { theme } = useTheme();
   const { language } = useLanguage();
-
   const t = content[language];
-
-  useLayoutEffect(() => {
-    const mm = gsap.matchMedia();
-
-    mm.add("(prefers-reduced-motion: no-preference)", () => {
-      const section = sectionRef.current;
-      const back = parallaxBackRef.current;
-      const mid = parallaxMidRef.current;
-      if (!section || !back || !mid) return;
-
-      const ctx = gsap.context(() => {
-        gsap.to(back, {
-          yPercent: -20,
-          ease: "none",
-          scrollTrigger: {
-            trigger: section,
-            start: "top bottom",
-            end: "bottom top",
-            scrub: true,
-          },
-        });
-        gsap.to(mid, {
-          yPercent: -10,
-          ease: "none",
-          scrollTrigger: {
-            trigger: section,
-            start: "top bottom",
-            end: "bottom top",
-            scrub: true,
-          },
-        });
-      }, section);
-
-      return () => ctx.revert();
-    });
-
-    return () => mm.revert();
-  }, []);
+  const { ref, progress } = useSectionProgress<HTMLElement>();
 
   return (
-    <section
-      id="portfolio"
-      ref={sectionRef}
-      className={`relative py-32 overflow-hidden ${
-        theme === "dark" ? "bg-black" : "bg-gray-50"
-      }`}
-    >
-      {/* Parallax layer 1 — deepest (ambient color field) */}
-      <div
-        ref={parallaxBackRef}
-        className="absolute inset-0 overflow-hidden pointer-events-none will-change-transform"
-      >
-        <div
-          className={`glass-ambient animate-drift top-[5%] right-[-8%] w-[640px] h-[640px] ${
-            theme === "dark" ? "bg-red-600" : "bg-red-300"
-          }`}
-        />
-      </div>
+    <section id="portfolio" ref={ref} className="relative overflow-hidden py-32">
+      <MorphOrb size={460} parallax={progress} intensity={0.45} className="-right-[200px] top-[8%]" />
 
-      {/* Parallax layer 2 — mid (grid pattern) */}
-      <div
-        ref={parallaxMidRef}
-        className="absolute inset-0 grid-pattern opacity-30 will-change-transform"
-      />
-
-      <div ref={ref} className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Section header */}
-        <motion.div
-          initial={{ opacity: 0, y: 50 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.8 }}
-          className="text-center mb-16"
-        >
+      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
           <SectionHeader
+            index="03"
             eyebrow={t.subtitle}
             title={t.title}
             highlight={t.titleHighlight}
             description={t.description}
           />
-        </motion.div>
+          <Reveal className="shrink-0">
+            <Link href="/portfolio/" className="link-sweep pb-1 text-base text-paper">
+              {t.viewAll} →
+            </Link>
+          </Reveal>
+        </div>
 
-        {/* Featured project cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {featured.map((f, index) => {
-            const project = projects.find((p) => p.slug === f.slug);
+        {/* 사례 목록 — 큰 글자 행. 호버하면 행이 밀려 들어오고 왼쪽에 볼트 막대가 선다 */}
+        <ul className="mt-14 border-b border-border">
+          {featured.map((slug, i) => {
+            const project = projects.find((p) => p.slug === slug);
             if (!project) return null;
-            const c = language === "ko" ? project : project.en;
-            const Icon = f.icon;
+            const copy = language === "en" ? project.en : project;
             return (
-              <motion.div
-                key={f.slug}
-                initial={{ opacity: 0, y: 40 }}
-                animate={isInView ? { opacity: 1, y: 0 } : {}}
-                transition={{ duration: 0.5, delay: index * 0.1 }}
-              >
+              <Reveal as="li" key={slug} delay={i * 0.05}>
                 <Link
-                  href={`/portfolio/${f.slug}/`}
-                  onClick={() =>
-                    trackEvent("select_content", { content_type: "portfolio", item_id: f.slug })
-                  }
-                  className="glass-panel group relative flex flex-col h-full min-h-[300px] rounded-3xl overflow-hidden p-8 transition-all duration-300 hover:border-red-500/40"
+                  href={`/portfolio/${slug}/`}
+                  onClick={() => trackEvent("select_content", { content_type: "portfolio", item_id: slug })}
+                  className="group relative flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-border px-1 py-7 transition-[padding,background-color] duration-500 ease-[cubic-bezier(.2,.8,.2,1)] hover:bg-surface sm:py-8 lg:grid lg:grid-cols-[56px_minmax(0,1.15fr)_minmax(0,1fr)_190px_28px] lg:gap-x-8 lg:hover:pl-6"
                 >
-                  {/* Corner gradient accent */}
-                  <div
+                  <span
                     aria-hidden
-                    className="absolute -top-16 -right-16 w-40 h-40 rounded-full bg-[radial-gradient(closest-side,rgba(239,68,68,0.5),transparent)] opacity-0 group-hover:opacity-60 transition-opacity duration-700 pointer-events-none"
+                    className="absolute left-0 top-0 h-full w-[3px] origin-top scale-y-0 bg-volt transition-transform duration-500 group-hover:scale-y-100"
                   />
-
-                  <div className="flex items-center justify-between">
-                    <IconTile gradient={f.gradient}>
-                      <Icon size={26} weight="duotone" />
-                    </IconTile>
-                    {liveSlugs.has(f.slug) && (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-red-600/10 text-red-500">
-                        <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+                  <span className="w-8 shrink-0 font-mono text-[13px] text-text-muted lg:w-auto">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="font-display text-[clamp(21px,2.4vw,30px)] font-bold leading-snug tracking-[-0.025em] text-paper transition-colors duration-300 group-hover:text-volt">
+                      {copy.title}
+                    </span>
+                    {liveSlugs.has(slug) && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-volt/40 px-2 py-0.5 font-mono text-[11px] text-volt">
+                        <span className="h-1.5 w-1.5 rounded-full bg-volt" aria-hidden />
                         {t.live}
                       </span>
                     )}
-                  </div>
-
-                  <h3
-                    className={`mt-5 text-xl font-bold leading-snug group-hover:text-red-500 transition-colors ${
-                      theme === "dark" ? "text-white" : "text-gray-900"
-                    }`}
+                  </span>
+                  <svg
+                    width="26"
+                    height="26"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    aria-hidden
+                    className="arrow-nudge shrink-0 text-paper lg:order-last"
                   >
-                    {c.title}
-                  </h3>
-                  <p className={`mt-3 text-sm leading-relaxed ${theme === "dark" ? "text-gray-400" : "text-gray-600"}`}>
-                    {c.oneLiner}
-                  </p>
-                  <p className="mt-3 text-xs font-medium text-red-500">{c.industry}</p>
-
-                  <span
-                    className={`mt-auto pt-5 inline-flex items-center gap-2 text-sm font-medium transition-colors ${
-                      theme === "dark"
-                        ? "text-gray-500 group-hover:text-red-400"
-                        : "text-gray-400 group-hover:text-red-500"
-                    }`}
-                  >
-                    {t.viewMore}
-                    <ArrowRight
-                      size={16}
-                      weight="bold"
-                      className="transition-transform group-hover:translate-x-1"
-                    />
+                    <path d="M7 17L17 7M8 7h9v9" />
+                  </svg>
+                  <span className="basis-full pl-[52px] lg:contents">
+                    <span className="block text-[15px] leading-relaxed text-mist">{copy.oneLiner}</span>
+                    <span className="mt-2 block font-mono text-xs text-[#c9cdd8] lg:mt-0">{copy.industry}</span>
                   </span>
                 </Link>
-              </motion.div>
+              </Reveal>
             );
           })}
-        </div>
+        </ul>
 
-        {/* View all + contact CTA */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.8, delay: 0.7 }}
-          className="mt-16 text-center"
-        >
-          <Link
-            href="/portfolio/"
-            className="btn-primary px-8 py-4"
-          >
-            {t.viewAll}
-            <ArrowRight size={18} weight="bold" />
-          </Link>
-          <p className={`mt-6 ${theme === "dark" ? "text-gray-400" : "text-gray-600"}`}>
-            {t.moreProjects}{" "}
-            <a
-              href="#contact"
-              onClick={(e) => {
-                e.preventDefault();
-                document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
-              }}
-              className="inline-flex items-center gap-1 text-red-400 hover:text-red-300 transition-colors font-medium"
-            >
-              {t.contactUs}
-              <CaretRight size={16} weight="bold" />
-            </a>
-          </p>
-        </motion.div>
+        <Reveal>
+          <p className="mt-6 max-w-3xl text-[13px] leading-relaxed text-text-muted">{t.enterpriseNote}</p>
+        </Reveal>
       </div>
     </section>
   );

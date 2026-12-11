@@ -469,7 +469,7 @@ export default function BridgeCanvas({
 
       // 바닥 그리드
       ctx.lineWidth = 1;
-      ctx.strokeStyle = "#1a1a1a";
+      ctx.strokeStyle = "#161a24";
       ctx.translate(0, gridShift);
       ctx.beginPath();
       for (let i = 0; i + 1 < grid.length; i += 2) addSegment(ctx, gridCam, i);
@@ -477,7 +477,7 @@ export default function BridgeCanvas({
       ctx.translate(0, -gridShift);
 
       // 떠다니는 점
-      ctx.fillStyle = "rgba(220, 38, 38, 0.4)";
+      ctx.fillStyle = "rgba(200, 255, 60, 0.4)";
       ctx.translate(0, floatShift);
       fillPoints(floatCam, floating.length, 0.05);
       ctx.translate(0, -floatShift);
@@ -495,17 +495,17 @@ export default function BridgeCanvas({
       for (let b = 2; b >= 0; b--) {
         const a = DEPTH_ALPHA[b];
         ctx.lineWidth = 5;
-        ctx.strokeStyle = `rgba(239, 68, 68, ${(0.1 + flash * 0.22) * a})`;
+        ctx.strokeStyle = `rgba(124, 108, 255, ${(0.14 + flash * 0.22) * a})`;
         ctx.stroke(bins[b]);
         ctx.lineWidth = 1.1;
-        ctx.strokeStyle = `rgba(${220 + flash * 35}, ${38 + flash * 150}, ${38 + flash * 150}, ${0.92 * a})`;
+        ctx.strokeStyle = `rgba(${200 + flash * 55}, 255, ${60 + flash * 180}, ${0.92 * a})`;
         ctx.stroke(bins[b]);
       }
 
       // 꼭짓점 — 선이 풀리기 시작하면 사라진다
       const vertAlpha = clamp01(1 - morph * 2.5);
       if (vertAlpha > 0) {
-        ctx.fillStyle = `rgba(255, 107, 107, ${0.8 * vertAlpha})`;
+        ctx.fillStyle = `rgba(214, 255, 120, ${0.8 * vertAlpha})`;
         fillPoints(vertCam, Math.floor(bridge.vertices.length * progress), 0.08);
       }
 
@@ -515,7 +515,7 @@ export default function BridgeCanvas({
         for (let i = from; i + 1 < visibleLines; i += 2) {
           const k = (i - from) / (visibleLines - from); // 0(오래됨) → 1(방금)
           ctx.lineWidth = 1.2 + k * 1.6;
-          ctx.strokeStyle = `rgba(255, ${190 + k * 50}, ${180 + k * 50}, ${0.15 + k * 0.8})`;
+          ctx.strokeStyle = `rgba(${225 + k * 30}, 255, ${160 + k * 90}, ${0.15 + k * 0.8})`;
           ctx.beginPath();
           addSegment(ctx, lineCam, i);
           ctx.stroke();
@@ -524,8 +524,8 @@ export default function BridgeCanvas({
         const hz = lineCam[h + 2];
         if (hz > NEAR) {
           const hx = cx + (lineCam[h] * fNow) / hz, hy = cy - (lineCam[h + 1] * fNow) / hz;
-          glowDot(hx, hy, 26, 255, 120, 110, 0.55);
-          glowDot(hx, hy, 7, 255, 245, 240, 1);
+          glowDot(hx, hy, 26, 200, 255, 60, 0.55);
+          glowDot(hx, hy, 7, 248, 255, 230, 1);
         }
       }
 
@@ -553,11 +553,11 @@ export default function BridgeCanvas({
             const edge = Math.min(u, 1 - u) * 8;
             const alpha = fade * depth * Math.min(edge, 1);
             if (k === 0) {
-              glowDot(px, py, 28, 255, 110, 100, 0.6 * alpha);
-              glowDot(px, py, 7, 255, 240, 235, alpha);
+              glowDot(px, py, 28, 200, 255, 60, 0.6 * alpha);
+              glowDot(px, py, 7, 245, 255, 225, alpha);
             } else {
               const s = (1 - k / PULSE_TRAIL) * 3.2;
-              ctx.fillStyle = `rgba(255, 150, 140, ${(1 - k / PULSE_TRAIL) * 0.7 * alpha})`;
+              ctx.fillStyle = `rgba(220, 255, 140, ${(1 - k / PULSE_TRAIL) * 0.7 * alpha})`;
               ctx.beginPath();
               ctx.arc(px, py, s, 0, Math.PI * 2);
               ctx.fill();
@@ -575,7 +575,7 @@ export default function BridgeCanvas({
         const unit = small ? 0.72 : 1;
 
         // 잔가지 끝 점
-        ctx.fillStyle = `rgba(255, 140, 130, ${0.75 * netAlpha})`;
+        ctx.fillStyle = `rgba(210, 255, 110, ${0.75 * netAlpha})`;
         ctx.beginPath();
         for (let i = 1 + NET_PRIMARY; i < netNodes.length; i++) {
           if (nodeCam[i * 3 + 2] < NEAR) continue;
@@ -599,21 +599,21 @@ export default function BridgeCanvas({
           if (tmp[2] < NEAR) continue;
           const a = netAlpha * Math.min(Math.min(u, 1 - u) * 6, 1);
           const px = cx + (tmp[0] * fNow) / tmp[2], py = cy - (tmp[1] * fNow) / tmp[2];
-          glowDot(px, py, 20 * unit, 255, 110, 100, 0.55 * a);
-          glowDot(px, py, 5 * unit, 255, 240, 235, a);
+          glowDot(px, py, 20 * unit, 200, 255, 60, 0.55 * a);
+          glowDot(px, py, 5 * unit, 245, 255, 225, a);
         }
 
         // 주 노드: 번짐 + 고리 + 속이 찬 점
         for (let i = 1; i <= NET_PRIMARY; i++) {
           if (nodeCam[i * 3 + 2] < NEAR) continue;
           const x = sx(i), y = sy(i), n = near(i) * unit;
-          glowDot(x, y, 30 * n, 239, 68, 68, 0.5 * netAlpha);
-          ctx.strokeStyle = `rgba(255, 120, 110, ${0.7 * netAlpha})`;
+          glowDot(x, y, 30 * n, 124, 108, 255, 0.5 * netAlpha);
+          ctx.strokeStyle = `rgba(200, 255, 60, ${0.7 * netAlpha})`;
           ctx.lineWidth = 1.2;
           ctx.beginPath();
           ctx.arc(x, y, 10 * n, 0, Math.PI * 2);
           ctx.stroke();
-          ctx.fillStyle = `rgba(255, 225, 220, ${netAlpha})`;
+          ctx.fillStyle = `rgba(240, 255, 210, ${netAlpha})`;
           ctx.beginPath();
           ctx.arc(x, y, 4.2 * n, 0, Math.PI * 2);
           ctx.fill();
@@ -623,16 +623,16 @@ export default function BridgeCanvas({
         if (nodeCam[2] > NEAR) {
           const x = sx(0), y = sy(0), n = near(0) * unit;
           const breath = 0.5 + 0.5 * Math.sin(t * 1.6);
-          glowDot(x, y, (84 + breath * 16) * n, 239, 68, 68, (0.55 + breath * 0.15) * netAlpha);
+          glowDot(x, y, (84 + breath * 16) * n, 124, 108, 255, (0.55 + breath * 0.15) * netAlpha);
           for (let k = 0; k < 2; k++) {
             const w = (t * 0.35 + k * 0.5) % 1;
-            ctx.strokeStyle = `rgba(255, 130, 120, ${(1 - w) * 0.6 * netAlpha})`;
+            ctx.strokeStyle = `rgba(205, 255, 90, ${(1 - w) * 0.6 * netAlpha})`;
             ctx.lineWidth = 1.4;
             ctx.beginPath();
             ctx.arc(x, y, (16 + w * 34) * n, 0, Math.PI * 2);
             ctx.stroke();
           }
-          ctx.fillStyle = `rgba(255, 248, 245, ${netAlpha})`;
+          ctx.fillStyle = `rgba(250, 255, 240, ${netAlpha})`;
           ctx.beginPath();
           ctx.arc(x, y, 9 * n, 0, Math.PI * 2);
           ctx.fill();
@@ -649,7 +649,7 @@ export default function BridgeCanvas({
             const name = names.nodes[i - 1];
             if (!name || nodeCam[i * 3 + 2] < NEAR) continue;
             const y = sy(i) + (14 * near(i) + 12) * unit;
-            ctx.fillStyle = `rgba(0, 0, 0, ${0.55 * netAlpha})`;
+            ctx.fillStyle = `rgba(7, 8, 11, ${0.6 * netAlpha})`;
             ctx.fillText(name, sx(i), y + 1);
             ctx.fillStyle = `rgba(245, 245, 245, ${0.92 * netAlpha})`;
             ctx.fillText(name, sx(i), y);
@@ -657,7 +657,7 @@ export default function BridgeCanvas({
           if (nodeCam[2] > NEAR) {
             ctx.font = `800 ${small ? 15 : 19}px ${family}`;
             const y = sy(0) - (26 * near(0) + 12) * unit;
-            ctx.fillStyle = `rgba(0, 0, 0, ${0.55 * netAlpha})`;
+            ctx.fillStyle = `rgba(7, 8, 11, ${0.6 * netAlpha})`;
             ctx.fillText(names.hub, sx(0), y + 1);
             ctx.fillStyle = `rgba(255, 255, 255, ${netAlpha})`;
             ctx.fillText(names.hub, sx(0), y);

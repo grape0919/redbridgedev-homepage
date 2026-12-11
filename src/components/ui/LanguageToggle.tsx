@@ -2,41 +2,35 @@
 
 import { motion } from "framer-motion";
 import { useLanguage } from "@/context/LanguageContext";
-import { useTheme } from "@/context/ThemeContext";
 
+/* KO / EN 스위치 — 선택된 쪽 아래로 볼트 알약이 미끄러진다 */
 export default function LanguageToggle() {
   const { language, setLanguage } = useLanguage();
-  const { theme } = useTheme();
 
   return (
-    <motion.button
+    <button
+      type="button"
       onClick={() => setLanguage(language === "ko" ? "en" : "ko")}
-      className={`relative flex items-center gap-1 px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
-        theme === "dark"
-          ? "bg-gray-800 hover:bg-gray-700 text-gray-300"
-          : "bg-gray-100 hover:bg-gray-200 text-gray-700"
-      }`}
-      whileHover={{ scale: 1.05 }}
-      whileTap={{ scale: 0.95 }}
-      aria-label={`Switch to ${language === "ko" ? "English" : "Korean"}`}
+      className="relative flex h-9 items-center rounded-full border border-border-strong p-0.5 font-mono text-xs"
+      aria-label={language === "ko" ? "Switch to English" : "한국어로 보기"}
     >
-      <span
-        className={`transition-colors ${
-          language === "ko" ? "text-red-500 font-bold" : ""
-        }`}
-      >
-        KO
-      </span>
-      <span className={theme === "dark" ? "text-gray-600" : "text-gray-400"}>
-        /
-      </span>
-      <span
-        className={`transition-colors ${
-          language === "en" ? "text-red-500 font-bold" : ""
-        }`}
-      >
-        EN
-      </span>
-    </motion.button>
+      {(["ko", "en"] as const).map((lang) => (
+        <span
+          key={lang}
+          className={`relative z-10 flex h-full w-10 items-center justify-center rounded-full transition-colors duration-300 ${
+            language === lang ? "text-ink" : "text-mist"
+          }`}
+        >
+          {language === lang && (
+            <motion.span
+              layoutId="lang-pill"
+              className="absolute inset-0 -z-10 rounded-full bg-volt"
+              transition={{ type: "spring", stiffness: 420, damping: 34 }}
+            />
+          )}
+          {lang.toUpperCase()}
+        </span>
+      ))}
+    </button>
   );
 }

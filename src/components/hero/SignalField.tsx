@@ -6,7 +6,8 @@ import { useEffect, useRef } from "react";
    두 겹으로 그린다.
    1) 뒤: 초점이 나간 입자(보케)들이 깊이별로 천천히 떠다닌다. 반 해상도 캔버스에 부드러운 원 스프라이트를
       찍고 CSS로 늘려서 번짐을 낸다 — blur 필터·shadowBlur 없음.
-   2) 앞: 브랜드 마크(두 노드를 잇는 아치)를 입체 홀로그램으로 — 유리관 같은 아치가 천천히 돌고, 빛 한 점이 노드 사이를 건넌다.
+   2) 앞: 브랜드 마크(두 노드를 잇는 아치)를 입체 홀로그램 아치교로 — 유리관 아치 + 얇은 상판 + 행어가 천천히 돌고,
+      빛 한 점이 아치 발 사이를 건넌다.
    - 색: 입자는 --ion, 코어의 무지개는 --holo-a~e 를 읽는다 (팔레트 = CSS 변수).
    - 히어로가 화면 밖이거나 탭이 숨겨지면 멈춘다. 30fps(휴대폰 24, 저성능 모드 20). 모션 최소화면 한 장만 그린다.
    - 마우스: 입자는 깊이별로 따라오고, 아치는 마우스 쪽으로 기운다. 스크롤: 가까운 입자일수록 빨리 올라가고 코어는 느리게 내려가며 옅어진다. */
@@ -123,11 +124,13 @@ export default function SignalField() {
       bctx.globalAlpha = 1;
     };
 
-    // 코어 = 브랜드 마크(두 노드를 잇는 아치)를 입체 홀로그램으로 (2026-12-12).
-    // 처음엔 어두운 액체 덩어리였는데 소유자가 참고 사이트를 따라 한 것 같다고 해서, 우리 로고의 형태로 바꿨다.
-    // 포물선 아치(로고의 M5 22 Q16 2 27 22와 같은 꼴)를 3D 평면에 놓고 천천히 회전시켜 원근 투영한다.
-    // 아치는 유리관처럼: 가장자리는 박막 무지개, 속은 어둡고, 굵기가 숨 쉬듯 일렁인다. 양 끝엔 작은 액체 구슬(노드).
-    // 빛 한 점이 한쪽 노드에서 다른 쪽으로 건너가고, 도착하면 받는 노드가 반짝인다 — "업무와 AI를 잇는다".
+    // 코어 = 브랜드 마크(두 노드를 잇는 아치)를 입체 홀로그램 아치교로 (2026-12-12).
+    // - 처음엔 어두운 액체 덩어리였는데 소유자가 참고 사이트를 따라 한 것 같다고 해서 우리 로고의 아치로 바꿨다.
+    // - 아치 + 양 끝의 큰 구슬은 형태가 민망하게 읽힌다는 피드백 → 구슬을 없애고, 낮고 넓은 아치 아래에
+    //   얇은 상판과 세로 행어를 더해 "아주 약간" 다리로 읽히게 했다. 예전 와이어프레임 다리·모핑으로 돌아가지 말 것.
+    // 3D 좌표(X 가로, Y 아래, Z 안쪽)를 천천히 회전시켜 원근 투영한다. 아치는 유리관(가장자리 박막 무지개, 속은 어둡게,
+    // 굵기가 숨 쉬듯 일렁임), 상판은 무지개 테두리의 얇은 판. 빛 한 점이 아치를 따라 한쪽 발에서 다른 쪽으로 건너가고,
+    // 도착하면 그 발이 반짝인다 — "업무와 AI를 잇는다".
     const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
     const DARK = (a: number) => `rgba(4,5,9,${a})`;
 
@@ -138,30 +141,102 @@ export default function SignalField() {
       cctx.clearRect(0, 0, s, s);
 
       const cx = s / 2;
-      const cy = s * 0.52;
-      const A = s * 0.33; // 반쪽 너비
-      const Hh = s * 0.56; // 아치 높이
-      const base = s * 0.2; // 양 끝(노드)의 높이 — 중심보다 아래
+      const cy = s * 0.5;
+      const A = s * 0.36; // 아치 반쪽 너비
+      const Hh = s * 0.3; // 아치 높이
+      const base = s * 0.13; // 상판(아치 발)의 높이 — 중심보다 아래
+      const L = A * 1.12; // 상판 반쪽 길이 — 아치 발보다 조금 더 뻗는다
+      const D = s * 0.05; // 상판 반쪽 폭(깊이)
 
       // 천천히 도는 회전 + 마우스 쪽으로 기울기
-      const yaw = Math.max(-1.15, Math.min(1.15, 0.85 * Math.sin(t * 0.42) + mx * 0.8)); // ±66° 이상 돌면 아치가 옆면(선)이 된다
-      const pitch = 0.2 + 0.16 * Math.sin(t * 0.55) + my * 0.4;
+      const yaw = Math.max(-1.15, Math.min(1.15, 0.85 * Math.sin(t * 0.42) + mx * 0.8)); // ±66° 이상 돌면 옆면(선)이 된다
+      const pitch = 0.22 + 0.16 * Math.sin(t * 0.55) + my * 0.4;
       const cyw = Math.cos(yaw);
       const syw = Math.sin(yaw);
       const cp = Math.cos(pitch);
       const sp = Math.sin(pitch);
       const f = s * 1.8;
-      const project = (X: number, Y: number): [number, number, number] => {
-        const x1 = X * cyw;
-        const z1 = -X * syw;
+      const project = (X: number, Y: number, Z = 0): [number, number, number] => {
+        const x1 = X * cyw + Z * syw;
+        const z1 = -X * syw + Z * cyw;
         const y2 = Y * cp - z1 * sp;
         const z2 = Y * sp + z1 * cp;
         const k = f / (f + z2);
         return [cx + x1 * k, cy + y2 * k, k];
       };
-      const archAt = (u: number) => project((2 * u - 1) * A, base - 4 * Hh * u * (1 - u));
+      const archY = (u: number) => base - 4 * Hh * u * (1 - u);
+      const archAt = (u: number) => project((2 * u - 1) * A, archY(u));
 
-      // 중심선 샘플 + 화면상의 법선 + 숨 쉬는 굵기
+      // 박막 무지개 — 원뿔 그라데이션이 천천히 돈다
+      let film: CanvasGradient;
+      if (typeof cctx.createConicGradient === "function") {
+        film = cctx.createConicGradient(t * 0.45, cx, cy);
+        const stops = [...holo, holo[0]];
+        stops.forEach((c, i) => film.addColorStop(i / (stops.length - 1), c));
+      } else {
+        film = cctx.createLinearGradient(0, 0, s, s);
+        holo.forEach((c, i) => film.addColorStop(i / (holo.length - 1), c));
+      }
+      // 무지개 선을 번짐 몇 겹 + 선명한 한 줄로 긋는다
+      const glowStroke = (path: Path2D, layers: number[][]) => {
+        cctx.strokeStyle = film;
+        for (const [lineWidth, alpha] of layers) {
+          cctx.globalAlpha = alpha;
+          cctx.lineWidth = lineWidth;
+          cctx.stroke(path);
+        }
+        cctx.globalAlpha = 1;
+      };
+      const line = (pts: [number, number, number][], close = false) => {
+        const path = new Path2D();
+        pts.forEach(([x, y], i) => (i === 0 ? path.moveTo(x, y) : path.lineTo(x, y)));
+        if (close) path.closePath();
+        return path;
+      };
+
+      // 빛 한 점의 위치 — 왕복하며 아치 발 사이를 건넌다
+      const cycle = t * 0.4;
+      const ph = cycle % 1;
+      const forward = Math.floor(cycle) % 2 === 0;
+      const e = ph < 0.1 ? 0 : ph > 0.9 ? 1 : easeInOut((ph - 0.1) / 0.8);
+      const pu = forward ? e : 1 - e;
+      // 도착 직후 받는 쪽 발이 반짝인다
+      const arrive = ph > 0.88 ? Math.max(0, 1 - Math.abs(ph - 0.93) / 0.07) : 0;
+      const flash = [forward ? 0 : arrive, forward ? arrive : 0];
+
+      // 1) 상판 — 얇은 판. 면은 어둡게, 먼 쪽 테두리를 먼저 그린다 (가까운 쪽은 아치 뒤에 덧그린다)
+      const farL = project(-L, base, D);
+      const farR = project(L, base, D);
+      const nearL = project(-L, base, -D);
+      const nearR = project(L, base, -D);
+      const plate = line([farL, farR, nearR, nearL], true);
+      cctx.fillStyle = DARK(0.82);
+      cctx.fill(plate);
+      cctx.globalAlpha = 0.08;
+      cctx.fillStyle = film;
+      cctx.fill(plate);
+      cctx.globalAlpha = 1;
+      glowStroke(line([farL, farR]), [
+        [8, 0.04],
+        [3, 0.14],
+        [1, 0.55],
+      ]);
+
+      // 2) 행어 — 아치에서 상판 가운데 선으로 내려오는 가는 세로 케이블
+      const hangers = new Path2D();
+      for (let i = 1; i < 12; i++) {
+        const u = i / 12;
+        const [ax, ay] = archAt(u);
+        const [dx, dy] = project((2 * u - 1) * A, base);
+        hangers.moveTo(ax, ay);
+        hangers.lineTo(dx, dy);
+      }
+      glowStroke(hangers, [
+        [3, 0.08],
+        [1, 0.42],
+      ]);
+
+      // 3) 아치 유리관 — 중심선 샘플 + 화면상의 법선 + 숨 쉬는 굵기
       const N = 96;
       const px = new Float32Array(N + 1);
       const py = new Float32Array(N + 1);
@@ -171,7 +246,7 @@ export default function SignalField() {
         const [x, y, k] = archAt(u);
         px[i] = x;
         py[i] = y;
-        pw[i] = s * 0.062 * k * (1 + 0.16 * Math.sin(u * 7 + t * 1.8) + 0.08 * Math.sin(u * 15 - t * 1.3));
+        pw[i] = s * 0.048 * k * (1 + 0.16 * Math.sin(u * 7 + t * 1.8) + 0.08 * Math.sin(u * 15 - t * 1.3));
       }
       const nx = new Float32Array(N + 1);
       const ny = new Float32Array(N + 1);
@@ -203,41 +278,12 @@ export default function SignalField() {
         path.closePath();
         return path;
       };
-
-      // 박막 무지개 — 원뿔 그라데이션이 천천히 돈다
-      let film: CanvasGradient;
-      if (typeof cctx.createConicGradient === "function") {
-        film = cctx.createConicGradient(t * 0.45, cx, cy);
-        const stops = [...holo, holo[0]];
-        stops.forEach((c, i) => film.addColorStop(i / (stops.length - 1), c));
-      } else {
-        film = cctx.createLinearGradient(0, 0, s, s);
-        holo.forEach((c, i) => film.addColorStop(i / (holo.length - 1), c));
-      }
-
-      // 빛 한 점의 위치 — 왕복하며 노드 사이를 건넌다
-      const cycle = t * 0.4;
-      const ph = cycle % 1;
-      const forward = Math.floor(cycle) % 2 === 0;
-      const e = ph < 0.1 ? 0 : ph > 0.9 ? 1 : easeInOut((ph - 0.1) / 0.8);
-      const pu = forward ? e : 1 - e;
-      // 도착 직후 받는 노드가 반짝인다
-      const arrive = ph > 0.88 ? Math.max(0, 1 - Math.abs(ph - 0.93) / 0.07) : 0;
-      const flash = [forward ? 0 : arrive, forward ? arrive : 0];
-
-      // 1) 아치 유리관
       const outer = band(1);
-      cctx.strokeStyle = film;
-      for (const [lineWidth, alpha] of [
+      glowStroke(outer, [
         [18, 0.04],
         [11, 0.07],
         [6, 0.13],
-      ]) {
-        cctx.globalAlpha = alpha;
-        cctx.lineWidth = lineWidth;
-        cctx.stroke(outer);
-      }
-      cctx.globalAlpha = 1;
+      ]);
       cctx.fillStyle = film;
       cctx.fill(outer);
       // 속은 어둡게 — 폭을 줄여 가며 겹쳐 가장자리만 무지개가 남게 한다
@@ -253,63 +299,36 @@ export default function SignalField() {
       cctx.strokeStyle = "rgba(255,255,255,0.22)";
       cctx.lineWidth = 1.1;
       cctx.stroke(band(0.08, 0.26));
-      // 선명한 테두리
-      cctx.strokeStyle = film;
-      cctx.globalAlpha = 0.35;
-      cctx.lineWidth = 3;
-      cctx.stroke(outer);
-      cctx.globalAlpha = 0.95;
-      cctx.lineWidth = 1.3;
-      cctx.stroke(outer);
-      cctx.globalAlpha = 1;
+      glowStroke(outer, [
+        [3, 0.35],
+        [1.3, 0.95],
+      ]);
 
-      // 2) 양 끝 노드 — 작은 액체 구슬. 먼 쪽부터 그린다
-      const nodes = [0, 1].map((side) => {
+      // 4) 상판의 가까운 쪽 테두리와 양옆 — 아치 발 앞을 지나간다
+      glowStroke(line([farL, nearL, nearR, farR]), [
+        [10, 0.05],
+        [4, 0.16],
+        [1.3, 0.95],
+      ]);
+
+      // 5) 아치 발 — 작은 빛점(로고의 두 노드). 신호를 받으면 커지며 반짝인다
+      for (const side of [0, 1]) {
         const [x, y, k] = archAt(side);
-        return { side, x, y, k };
-      });
-      nodes.sort((a, b) => a.k - b.k);
-      for (const n of nodes) {
-        const r = s * 0.075 * n.k * (1 + 0.08 * Math.sin(t * 2 + n.side * 2.1));
-        const boost = flash[n.side];
-        cctx.strokeStyle = film;
-        for (const [lineWidth, alpha] of [
-          [16, 0.05 + boost * 0.12],
-          [8, 0.12 + boost * 0.2],
+        const boost = flash[side];
+        for (const [rad, alpha] of [
+          [14 + boost * 10, 0.05 + boost * 0.1],
+          [7 + boost * 4, 0.14 + boost * 0.22],
+          [3.2, 0.6 + boost * 0.4],
+          [1.8, 1],
         ]) {
-          cctx.globalAlpha = alpha;
-          cctx.lineWidth = lineWidth;
+          cctx.fillStyle = `rgba(255,255,255,${alpha.toFixed(3)})`;
           cctx.beginPath();
-          cctx.arc(n.x, n.y, r, 0, Math.PI * 2);
-          cctx.stroke();
-        }
-        cctx.globalAlpha = 1;
-        cctx.beginPath();
-        cctx.arc(n.x, n.y, r, 0, Math.PI * 2);
-        cctx.fillStyle = film;
-        cctx.fill();
-        const shade = cctx.createRadialGradient(n.x - r * 0.15, n.y - r * 0.15, 0, n.x, n.y, r);
-        shade.addColorStop(0, DARK(1));
-        shade.addColorStop(0.62, DARK(0.95));
-        shade.addColorStop(1, DARK(0));
-        cctx.fillStyle = shade;
-        cctx.fill();
-        // 신호를 받으면 속이 하얗게 밝아졌다가 사그라든다
-        if (boost > 0) {
-          const glow = cctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, r);
-          glow.addColorStop(0, `rgba(255,255,255,${(0.55 * boost).toFixed(3)})`);
-          glow.addColorStop(1, "rgba(255,255,255,0)");
-          cctx.fillStyle = glow;
+          cctx.arc(x, y, rad * k, 0, Math.PI * 2);
           cctx.fill();
         }
-        cctx.strokeStyle = film;
-        cctx.globalAlpha = 0.95;
-        cctx.lineWidth = 1.3;
-        cctx.stroke();
-        cctx.globalAlpha = 1;
       }
 
-      // 3) 건너가는 빛 — 꼬리를 끌며 이동 (겹친 원으로 번짐, blur 없음)
+      // 6) 건너가는 빛 — 꼬리를 끌며 이동 (겹친 원으로 번짐, blur 없음)
       if (ph > 0.06 && ph < 0.94) {
         const dir = forward ? 1 : -1;
         for (let j = 10; j >= 1; j--) {

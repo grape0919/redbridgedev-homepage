@@ -1,16 +1,18 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { createRibbon } from "./ribbon";
 
 /* 히어로 배경 "신호장(Signal Field)" (2026-12-12, 소유자가 신비로운 AI 무드를 요청)
    두 겹으로 그린다.
    1) 뒤: 초점이 나간 입자(보케)들이 깊이별로 천천히 떠다닌다. 반 해상도 캔버스에 부드러운 원 스프라이트를
       찍고 CSS로 늘려서 번짐을 낸다 — blur 필터·shadowBlur 없음.
-   2) 앞: 브랜드 마크(두 노드를 잇는 아치)를 입체 홀로그램 아치교로 — 유리관 아치 + 얇은 상판 + 행어가 천천히 돌고,
-      빛 한 점이 아치 발 사이를 건넌다.
-   - 색: 입자는 --ion, 코어의 무지개는 --holo-a~e 를 읽는다 (팔레트 = CSS 변수).
+   2) 앞: 대각선으로 놓인 홀로그램 "꼬인 리본"(ribbon.ts, WebGL). 보는 각도에 따라 색이 흐른다.
+      WebGL을 못 쓰면 리본 없이 입자만 보인다.
+   - 색: 입자는 --ion, 리본은 --holo-a~e 를 읽는다 (팔레트 = CSS 변수).
    - 히어로가 화면 밖이거나 탭이 숨겨지면 멈춘다. 30fps(휴대폰 24, 저성능 모드 20). 모션 최소화면 한 장만 그린다.
-   - 마우스: 입자는 깊이별로 따라오고, 아치는 마우스 쪽으로 기운다. 스크롤: 가까운 입자일수록 빨리 올라가고 코어는 느리게 내려가며 옅어진다. */
+   - 마우스(소유자 요청: "마우스를 따라 같이 움직이면"): 입자는 깊이별로, 리본은 커서 쪽으로 따라와 기울고,
+     마우스를 빨리 움직이면 꼬임이 더 감겼다가 천천히 풀린다. 스크롤: 가까운 입자일수록 빨리 올라가고 리본은 내려가며 옅어진다. */
 
 type Mote = { x: number; y: number; r: number; a: number; d: number; ph: number; sp: number; amp: number };
 
@@ -50,13 +52,14 @@ export default function SignalField() {
     const bg = bgRef.current;
     const core = coreRef.current;
     const bctx = bg?.getContext("2d");
-    const cctx = core?.getContext("2d");
-    if (!root || !bg || !core || !bctx || !cctx) return;
+    if (!root || !bg || !core || !bctx) return;
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const styles = getComputedStyle(root);
     const [mr, mg, mb] = toRgb(bctx, styles.getPropertyValue("--ion").trim(), "#8892ad");
-    const holo = HOLO_VARS.map((name, i) => styles.getPropertyValue(name).trim() || HOLO_FALLBACK[i]);
+    const holo = HOLO_VARS.map((name, i) => toRgb(bctx, styles.getPropertyValue(name).trim(), HOLO_FALLBACK[i]));
+    const ribbon = createRibbon(core, holo);
+    if (!ribbon) core.style.display = "none";
 
     // 입자 스프라이트 — 한 번만 만든다
     const sprite = document.createElement("canvas");
@@ -77,7 +80,9 @@ export default function SignalField() {
     let mobile = false;
     let motes: Mote[] = [];
     let coreSize = 0;
-    let cdpr = 1;
+    // 리본은 픽셀마다 레이마칭하므로 해상도를 아낀다 — 저성능 모드 0.75배, 그 외 최대 1.25배
+    const coreDpr = () =>
+      document.documentElement.dataset.perf === "low" ? 0.75 : Math.min(window.devicePixelRatio || 1, 1.25);
 
     const build = () => {
       W = root.clientWidth;
@@ -95,9 +100,7 @@ export default function SignalField() {
         return { x: rand(), y: rand(), r, a, d, ph: rand() * Math.PI * 2, sp: 0.12 + rand() * 0.24, amp: 0.03 + rand() * 0.06 }; // 소유자 요청(2026-12-12): 더 빠르고 넓게
       });
       coreSize = core.clientWidth;
-      cdpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      core.width = Math.max(1, Math.round(coreSize * cdpr));
-      core.height = core.width;
+      ribbon?.resize(coreSize, coreDpr());
     };
 
     // 포인터(부드럽게 따라감)와 스크롤
@@ -124,246 +127,32 @@ export default function SignalField() {
       bctx.globalAlpha = 1;
     };
 
-    // 코어 = 브랜드 마크(두 노드를 잇는 아치)를 입체 홀로그램 아치교로 (2026-12-12).
-    // - 처음엔 어두운 액체 덩어리였는데 소유자가 참고 사이트를 따라 한 것 같다고 해서 우리 로고의 아치로 바꿨다.
-    // - 아치 + 양 끝의 큰 구슬은 형태가 민망하게 읽힌다는 피드백 → 구슬을 없애고, 낮고 넓은 아치 아래에
-    //   얇은 상판과 세로 행어를 더해 "아주 약간" 다리로 읽히게 했다. 예전 와이어프레임 다리·모핑으로 돌아가지 말 것.
-    // 3D 좌표(X 가로, Y 아래, Z 안쪽)를 천천히 회전시켜 원근 투영한다. 아치는 유리관(가장자리 박막 무지개, 속은 어둡게,
-    // 굵기가 숨 쉬듯 일렁임), 상판은 무지개 테두리의 얇은 판. 빛 한 점이 아치를 따라 한쪽 발에서 다른 쪽으로 건너가고,
-    // 도착하면 그 발이 반짝인다 — "업무와 AI를 잇는다".
-    const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
-    const DARK = (a: number) => `rgba(4,5,9,${a})`;
-
-    const drawCore = (t: number) => {
-      const s = coreSize;
-      if (!s) return;
-      cctx.setTransform(cdpr, 0, 0, cdpr, 0, 0);
-      cctx.clearRect(0, 0, s, s);
-
-      const cx = s / 2;
-      const cy = s * 0.5;
-      const A = s * 0.36; // 아치 반쪽 너비
-      const Hh = s * 0.3; // 아치 높이
-      const base = s * 0.13; // 상판(아치 발)의 높이 — 중심보다 아래
-      const L = A * 1.12; // 상판 반쪽 길이 — 아치 발보다 조금 더 뻗는다
-      const D = s * 0.05; // 상판 반쪽 폭(깊이)
-
-      // 천천히 도는 회전 + 마우스 쪽으로 기울기
-      const yaw = Math.max(-1.15, Math.min(1.15, 0.85 * Math.sin(t * 0.42) + mx * 0.8)); // ±66° 이상 돌면 옆면(선)이 된다
-      const pitch = 0.22 + 0.16 * Math.sin(t * 0.55) + my * 0.4;
-      const cyw = Math.cos(yaw);
-      const syw = Math.sin(yaw);
-      const cp = Math.cos(pitch);
-      const sp = Math.sin(pitch);
-      const f = s * 1.8;
-      const project = (X: number, Y: number, Z = 0): [number, number, number] => {
-        const x1 = X * cyw + Z * syw;
-        const z1 = -X * syw + Z * cyw;
-        const y2 = Y * cp - z1 * sp;
-        const z2 = Y * sp + z1 * cp;
-        const k = f / (f + z2);
-        return [cx + x1 * k, cy + y2 * k, k];
-      };
-      const archY = (u: number) => base - 4 * Hh * u * (1 - u);
-      const archAt = (u: number) => project((2 * u - 1) * A, archY(u));
-
-      // 박막 무지개 — 원뿔 그라데이션이 천천히 돈다
-      let film: CanvasGradient;
-      if (typeof cctx.createConicGradient === "function") {
-        film = cctx.createConicGradient(t * 0.45, cx, cy);
-        const stops = [...holo, holo[0]];
-        stops.forEach((c, i) => film.addColorStop(i / (stops.length - 1), c));
-      } else {
-        film = cctx.createLinearGradient(0, 0, s, s);
-        holo.forEach((c, i) => film.addColorStop(i / (holo.length - 1), c));
-      }
-      // 무지개 선을 번짐 몇 겹 + 선명한 한 줄로 긋는다
-      const glowStroke = (path: Path2D, layers: number[][]) => {
-        cctx.strokeStyle = film;
-        for (const [lineWidth, alpha] of layers) {
-          cctx.globalAlpha = alpha;
-          cctx.lineWidth = lineWidth;
-          cctx.stroke(path);
-        }
-        cctx.globalAlpha = 1;
-      };
-      const line = (pts: [number, number, number][], close = false) => {
-        const path = new Path2D();
-        pts.forEach(([x, y], i) => (i === 0 ? path.moveTo(x, y) : path.lineTo(x, y)));
-        if (close) path.closePath();
-        return path;
-      };
-
-      // 빛 한 점의 위치 — 왕복하며 아치 발 사이를 건넌다
-      const cycle = t * 0.4;
-      const ph = cycle % 1;
-      const forward = Math.floor(cycle) % 2 === 0;
-      const e = ph < 0.1 ? 0 : ph > 0.9 ? 1 : easeInOut((ph - 0.1) / 0.8);
-      const pu = forward ? e : 1 - e;
-      // 도착 직후 받는 쪽 발이 반짝인다
-      const arrive = ph > 0.88 ? Math.max(0, 1 - Math.abs(ph - 0.93) / 0.07) : 0;
-      const flash = [forward ? 0 : arrive, forward ? arrive : 0];
-
-      // 1) 상판 — 얇은 판. 면은 어둡게, 먼 쪽 테두리를 먼저 그린다 (가까운 쪽은 아치 뒤에 덧그린다)
-      const farL = project(-L, base, D);
-      const farR = project(L, base, D);
-      const nearL = project(-L, base, -D);
-      const nearR = project(L, base, -D);
-      const plate = line([farL, farR, nearR, nearL], true);
-      cctx.fillStyle = DARK(0.82);
-      cctx.fill(plate);
-      cctx.globalAlpha = 0.08;
-      cctx.fillStyle = film;
-      cctx.fill(plate);
-      cctx.globalAlpha = 1;
-      glowStroke(line([farL, farR]), [
-        [8, 0.04],
-        [3, 0.14],
-        [1, 0.55],
-      ]);
-
-      // 2) 행어 — 아치에서 상판 가운데 선으로 내려오는 가는 세로 케이블
-      const hangers = new Path2D();
-      for (let i = 1; i < 12; i++) {
-        const u = i / 12;
-        const [ax, ay] = archAt(u);
-        const [dx, dy] = project((2 * u - 1) * A, base);
-        hangers.moveTo(ax, ay);
-        hangers.lineTo(dx, dy);
-      }
-      glowStroke(hangers, [
-        [3, 0.08],
-        [1, 0.42],
-      ]);
-
-      // 3) 아치 유리관 — 중심선 샘플 + 화면상의 법선 + 숨 쉬는 굵기
-      const N = 96;
-      const px = new Float32Array(N + 1);
-      const py = new Float32Array(N + 1);
-      const pw = new Float32Array(N + 1);
-      for (let i = 0; i <= N; i++) {
-        const u = i / N;
-        const [x, y, k] = archAt(u);
-        px[i] = x;
-        py[i] = y;
-        pw[i] = s * 0.048 * k * (1 + 0.16 * Math.sin(u * 7 + t * 1.8) + 0.08 * Math.sin(u * 15 - t * 1.3));
-      }
-      const nx = new Float32Array(N + 1);
-      const ny = new Float32Array(N + 1);
-      for (let i = 0; i <= N; i++) {
-        const a = Math.max(0, i - 1);
-        const b = Math.min(N, i + 1);
-        const tx = px[b] - px[a];
-        const ty = py[b] - py[a];
-        const len = Math.hypot(tx, ty) || 1;
-        nx[i] = -ty / len;
-        ny[i] = tx / len;
-      }
-      // 굵기 비율 scale의 띠 다각형
-      const band = (scale: number, shift = 0) => {
-        const path = new Path2D();
-        for (let i = 0; i <= N; i++) {
-          const h = (pw[i] * scale) / 2;
-          const o = pw[i] * shift;
-          const x = px[i] + nx[i] * (h + o);
-          const y = py[i] + ny[i] * (h + o);
-          if (i === 0) path.moveTo(x, y);
-          else path.lineTo(x, y);
-        }
-        for (let i = N; i >= 0; i--) {
-          const h = (pw[i] * scale) / 2;
-          const o = pw[i] * shift;
-          path.lineTo(px[i] - nx[i] * (h - o), py[i] - ny[i] * (h - o));
-        }
-        path.closePath();
-        return path;
-      };
-      const outer = band(1);
-      glowStroke(outer, [
-        [18, 0.04],
-        [11, 0.07],
-        [6, 0.13],
-      ]);
-      cctx.fillStyle = film;
-      cctx.fill(outer);
-      // 속은 어둡게 — 폭을 줄여 가며 겹쳐 가장자리만 무지개가 남게 한다
-      for (const [scale, alpha] of [
-        [0.8, 0.5],
-        [0.62, 0.85],
-        [0.44, 1],
-      ]) {
-        cctx.fillStyle = DARK(alpha);
-        cctx.fill(band(scale));
-      }
-      // 유리 반사광 — 바깥쪽 가장자리를 따라 가는 흰 선
-      cctx.strokeStyle = "rgba(255,255,255,0.22)";
-      cctx.lineWidth = 1.1;
-      cctx.stroke(band(0.08, 0.26));
-      glowStroke(outer, [
-        [3, 0.35],
-        [1.3, 0.95],
-      ]);
-
-      // 4) 상판의 가까운 쪽 테두리와 양옆 — 아치 발 앞을 지나간다
-      glowStroke(line([farL, nearL, nearR, farR]), [
-        [10, 0.05],
-        [4, 0.16],
-        [1.3, 0.95],
-      ]);
-
-      // 5) 아치 발 — 작은 빛점(로고의 두 노드). 신호를 받으면 커지며 반짝인다
-      for (const side of [0, 1]) {
-        const [x, y, k] = archAt(side);
-        const boost = flash[side];
-        for (const [rad, alpha] of [
-          [14 + boost * 10, 0.05 + boost * 0.1],
-          [7 + boost * 4, 0.14 + boost * 0.22],
-          [3.2, 0.6 + boost * 0.4],
-          [1.8, 1],
-        ]) {
-          cctx.fillStyle = `rgba(255,255,255,${alpha.toFixed(3)})`;
-          cctx.beginPath();
-          cctx.arc(x, y, rad * k, 0, Math.PI * 2);
-          cctx.fill();
-        }
-      }
-
-      // 6) 건너가는 빛 — 꼬리를 끌며 이동 (겹친 원으로 번짐, blur 없음)
-      if (ph > 0.06 && ph < 0.94) {
-        const dir = forward ? 1 : -1;
-        for (let j = 10; j >= 1; j--) {
-          const [x, y, k] = archAt(Math.min(1, Math.max(0, pu - dir * j * 0.012)));
-          cctx.fillStyle = `rgba(255,255,255,${(0.45 * (1 - j / 11)).toFixed(3)})`;
-          cctx.beginPath();
-          cctx.arc(x, y, 1.8 * k, 0, Math.PI * 2);
-          cctx.fill();
-        }
-        const [hx, hy, hk] = archAt(pu);
-        for (const [rad, alpha] of [
-          [16, 0.05],
-          [9, 0.12],
-          [4.5, 0.45],
-          [2.2, 1],
-        ]) {
-          cctx.fillStyle = `rgba(255,255,255,${alpha})`;
-          cctx.beginPath();
-          cctx.arc(hx, hy, rad * hk, 0, Math.PI * 2);
-          cctx.fill();
-        }
-      }
-    };
+    // 마우스를 빨리 움직일수록 커지는 추가 꼬임 — 천천히 풀린다(관성)
+    let pmx = 0;
+    let kick = 0;
 
     const frame = (t: number) => {
       const sy = window.scrollY;
-      mx += (tx - mx) * 0.06;
-      my += (ty - my) * 0.06;
+      mx += (tx - mx) * 0.08;
+      my += (ty - my) * 0.08;
+      kick = Math.max(-1.2, Math.min(1.2, (kick + (mx - pmx) * 4) * 0.93));
+      pmx = mx;
       drawBg(t, sy);
-      drawCore(t);
+      if (ribbon) {
+        ribbon.resize(coreSize, coreDpr()); // 저성능 모드가 중간에 켜질 수 있다 — 크기가 같으면 아무것도 안 한다
+        ribbon.render({
+          time: t,
+          yaw: 0.45 * Math.sin(t * 0.33) + mx * 1.3, // 커서 쪽으로 돌아 보는 각도(=색)가 바뀐다
+          tilt: 0.3 + 0.2 * Math.sin(t * 0.47) + my * 0.9,
+          sway: 0.06 * Math.sin(t * 0.29) - mx * 0.15,
+          kick,
+        });
+      }
       const p = Math.min(Math.max(sy / (H || 1), 0), 1);
-      // 제자리 주변을 크게 맴돈다(리사주 궤도) + 마우스 쪽으로 이동
-      const ox = Math.sin(t * 0.5) * W * 0.035 + mx * 40;
-      const oy = Math.cos(t * 0.37) * H * 0.03 + my * 30 + sy * 0.3;
-      core.style.transform = `translate3d(${ox.toFixed(1)}px, ${oy.toFixed(1)}px, 0) rotate(${(Math.sin(t * 0.3) * 4).toFixed(2)}deg) scale(${(1 - p * 0.12).toFixed(4)})`;
+      // 제자리 주변을 천천히 맴돌고(리사주 궤도), 커서 쪽으로 따라온다
+      const ox = Math.sin(t * 0.5) * W * 0.02 + mx * W * 0.12;
+      const oy = Math.cos(t * 0.37) * H * 0.02 + my * H * 0.1 + sy * 0.3;
+      core.style.transform = `translate3d(${ox.toFixed(1)}px, ${oy.toFixed(1)}px, 0) scale(${(1 - p * 0.12).toFixed(4)})`;
       core.style.opacity = String((mobile ? 0.5 : 1) * (1 - p * 0.6)); // 휴대폰은 글 뒤에 깔리므로 조금 옅게
     };
 
@@ -375,7 +164,10 @@ export default function SignalField() {
         frame(8);
       });
       ro.observe(root);
-      return () => ro.disconnect();
+      return () => {
+        ro.disconnect();
+        ribbon?.dispose();
+      };
     }
 
     let visible = true;
@@ -405,6 +197,7 @@ export default function SignalField() {
       io.disconnect();
       ro.disconnect();
       window.removeEventListener("pointermove", onMove);
+      ribbon?.dispose();
     };
   }, []);
 

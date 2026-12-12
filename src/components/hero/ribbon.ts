@@ -4,6 +4,8 @@
      바탕은 검은 크롬처럼 어둡게 두고, 조명 반사와 비스듬한 가장자리에만 색이 올라온다 (무지개 띠를 칠해서 돌리던 방식은 촌스럽다는 피드백).
    - 형태 출렁임은 아주 작게(띠 두께 방향 ±0.02). "너무 일그러진다"는 피드백 때문 — 액체 느낌은 꼬임과 색의 결이 흐르는 것으로 낸다.
    - WebGL 셰이더 한 장(레이마칭). three.js 같은 라이브러리 없음. 리본을 감싸는 원통 밖 픽셀은 바로 건너뛴다.
+   - 계단 현상: 레이마칭은 픽셀마다 광선 하나라 꼬인 리본이 자기 자신을 가리는 안쪽 경계와 얇은 하이라이트가 계단처럼 깨진다
+     (소유자 피드백). 리본을 텍스처에 그린 뒤 FXAA 후처리 한 번을 거쳐 화면에 낸다.
    - WebGL을 못 쓰면 null을 돌려주고, 호출하는 쪽은 코어 없이 입자만 보여 준다. */
 
 export type RibbonFrame = {
@@ -131,6 +133,35 @@ void main() {
   gl_FragColor = vec4(shade(n, -rd, pL) * alpha, alpha);
 }`;
 
+// FXAA — 주변 4픽셀의 밝기 차로 경계의 방향을 찾고, 그 방향으로 몇 번 더 읽어 섞는다.
+// 밝기 차가 거의 없는 곳(대부분의 픽셀)은 그대로 내보내 가볍다. 색은 premultiplied RGBA 그대로 섞으므로 윤곽의 알파도 부드러워진다.
+const FXAA = `
+precision mediump float;
+uniform sampler2D uTex;
+uniform vec2 uRes;
+void main() {
+  vec2 inv = 1.0 / uRes;
+  vec2 uv = gl_FragCoord.xy * inv;
+  vec4 m = texture2D(uTex, uv);
+  const vec3 L = vec3(0.299, 0.587, 0.114);
+  float lNW = dot(texture2D(uTex, uv + vec2(-1.0, 1.0) * inv).rgb, L);
+  float lNE = dot(texture2D(uTex, uv + vec2(1.0, 1.0) * inv).rgb, L);
+  float lSW = dot(texture2D(uTex, uv + vec2(-1.0, -1.0) * inv).rgb, L);
+  float lSE = dot(texture2D(uTex, uv + vec2(1.0, -1.0) * inv).rgb, L);
+  float lM = dot(m.rgb, L);
+  float lMin = min(lM, min(min(lNW, lNE), min(lSW, lSE)));
+  float lMax = max(lM, max(max(lNW, lNE), max(lSW, lSE)));
+  if (lMax - lMin < 0.02) { gl_FragColor = m; return; }
+  vec2 dir = vec2(-((lNW + lNE) - (lSW + lSE)), (lNW + lSW) - (lNE + lSE));
+  float reduce = max((lNW + lNE + lSW + lSE) * 0.03125, 0.0078125);
+  float rcp = 1.0 / (min(abs(dir.x), abs(dir.y)) + reduce);
+  dir = clamp(dir * rcp, -8.0, 8.0) * inv;
+  vec4 a = 0.5 * (texture2D(uTex, uv + dir * (1.0 / 3.0 - 0.5)) + texture2D(uTex, uv + dir * (2.0 / 3.0 - 0.5)));
+  vec4 b = a * 0.5 + 0.25 * (texture2D(uTex, uv - dir * 0.5) + texture2D(uTex, uv + dir * 0.5));
+  float lB = dot(b.rgb, L);
+  gl_FragColor = (lB < lMin || lB > lMax) ? a : b;
+}`;
+
 type M3 = number[][];
 const mul = (A: M3, B: M3): M3 => A.map((row) => [0, 1, 2].map((j) => row[0] * B[0][j] + row[1] * B[1][j] + row[2] * B[2][j]));
 const rx = (a: number): M3 => {
@@ -152,8 +183,8 @@ const rz = (a: number): M3 => {
 const colMajor = (M: M3) => [M[0][0], M[1][0], M[2][0], M[0][1], M[1][1], M[2][1], M[0][2], M[1][2], M[2][2]];
 const rowMajor = (M: M3) => [...M[0], ...M[1], ...M[2]];
 
-/** holo: 홀로그램 5색 (sRGB 0~255) */
-export function createRibbon(canvas: HTMLCanvasElement, holo: [number, number, number][]): Ribbon | null {
+/** holo: 홀로그램 5색 (sRGB 0~255). antialias=false면 FXAA 없이 바로 그린다(비교용). */
+export function createRibbon(canvas: HTMLCanvasElement, holo: [number, number, number][], antialias = true): Ribbon | null {
   const gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
   if (!gl) return null;
 
@@ -165,21 +196,26 @@ export function createRibbon(canvas: HTMLCanvasElement, holo: [number, number, n
     return gl.getShaderParameter(sh, gl.COMPILE_STATUS) ? sh : null;
   };
   const vs = compile(gl.VERTEX_SHADER, VERT);
+  // 두 프로그램 모두 화면 전체 사각형 하나를 그린다 — 속성 "a"를 0번에 고정해 버퍼 설정을 같이 쓴다
+  const link = (frag: WebGLShader | null) => {
+    const pr = gl.createProgram();
+    if (!vs || !frag || !pr) return null;
+    gl.attachShader(pr, vs);
+    gl.attachShader(pr, frag);
+    gl.bindAttribLocation(pr, 0, "a");
+    gl.linkProgram(pr);
+    return gl.getProgramParameter(pr, gl.LINK_STATUS) ? pr : null;
+  };
   const fs = compile(gl.FRAGMENT_SHADER, FRAG);
-  const prog = gl.createProgram();
+  const prog = link(fs);
   if (!vs || !fs || !prog) return null;
-  gl.attachShader(prog, vs);
-  gl.attachShader(prog, fs);
-  gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
   gl.useProgram(prog);
 
   const buf = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, buf);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-  const loc = gl.getAttribLocation(prog, "a");
-  gl.enableVertexAttribArray(loc);
-  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
   const uTime = gl.getUniformLocation(prog, "uTime");
   const uTwist = gl.getUniformLocation(prog, "uTwist");
@@ -208,6 +244,40 @@ export function createRibbon(canvas: HTMLCanvasElement, holo: [number, number, n
   gl.uniform1i(gl.getUniformLocation(prog, "uPal"), 0);
   gl.clearColor(0, 0, 0, 0);
 
+  // FXAA 후처리: 리본을 target 텍스처(1번 유닛)에 그리고, fxaa 프로그램이 그 텍스처를 읽어 화면에 낸다.
+  // 만들 수 없으면(드문 경우) 후처리 없이 바로 그린다.
+  const fxs = antialias ? compile(gl.FRAGMENT_SHADER, FXAA) : null;
+  const fxaa = fxs ? link(fxs) : null;
+  const uRes = fxaa ? gl.getUniformLocation(fxaa, "uRes") : null;
+  const target = fxaa ? gl.createTexture() : null;
+  const fbo = fxaa ? gl.createFramebuffer() : null;
+  let useFxaa = !!(fxaa && target && fbo);
+  if (useFxaa) {
+    gl.useProgram(fxaa);
+    gl.uniform1i(gl.getUniformLocation(fxaa as WebGLProgram, "uTex"), 1);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, target);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.useProgram(prog);
+  }
+  let allocated = 0;
+  const allocTarget = (w: number) => {
+    allocated = w;
+    if (!useFxaa) return;
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, target);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, w, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, target, 0);
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) useFxaa = false;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  };
+
   let lost = false;
   const onLost = (e: Event) => {
     e.preventDefault();
@@ -218,15 +288,18 @@ export function createRibbon(canvas: HTMLCanvasElement, holo: [number, number, n
   return {
     resize(cssSize, dpr) {
       const w = Math.max(1, Math.round(cssSize * dpr));
-      if (canvas.width === w && canvas.height === w) return;
+      if (canvas.width === w && canvas.height === w && allocated === w) return;
       canvas.width = w;
       canvas.height = w;
       gl.viewport(0, 0, w, w);
+      allocTarget(w);
     },
     render({ time, yaw, tilt, sway, kick }) {
       if (lost) return;
       // 긴 축(물체의 y)을 화면의 오른쪽 위 ↔ 왼쪽 아래 대각선(-45°)에 놓고, 기울기와 좌우 회전을 더한다
       const R = mul(mul(ry(yaw), rz(-Math.PI / 4 + sway)), rx(tilt));
+      if (useFxaa) gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.useProgram(prog);
       gl.uniform1f(uTime, time);
       gl.uniform2f(uTwist, 1.25 + kick * 0.8, 0.6 * Math.sin(time * 0.45) + kick * 0.6);
       gl.uniformMatrix3fv(uRot, false, colMajor(R));
@@ -234,6 +307,12 @@ export function createRibbon(canvas: HTMLCanvasElement, holo: [number, number, n
       gl.uniform1f(uPx, (2 * 0.364) / canvas.width);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      if (useFxaa) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.useProgram(fxaa);
+        gl.uniform2f(uRes, canvas.width, canvas.height);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
     },
     dispose() {
       canvas.removeEventListener("webglcontextlost", onLost);
@@ -242,6 +321,10 @@ export function createRibbon(canvas: HTMLCanvasElement, holo: [number, number, n
       gl.deleteShader(fs);
       gl.deleteBuffer(buf);
       gl.deleteTexture(tex);
+      if (fxaa) gl.deleteProgram(fxaa);
+      if (fxs) gl.deleteShader(fxs);
+      if (target) gl.deleteTexture(target);
+      if (fbo) gl.deleteFramebuffer(fbo);
     },
   };
 }

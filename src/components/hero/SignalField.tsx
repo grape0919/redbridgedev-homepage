@@ -185,7 +185,7 @@ export default function SignalField() {
     // 프레임: 데스크톱은 화면 주사율 그대로 그린다. 예전처럼 30fps로 묶으면 커서를 따라 크게 움직이는 리본이
     // 계단처럼 끊겨 보였다(소유자 피드백). 휴대폰과 저성능 모드만 30fps.
     // 동적 해상도: 로딩 직후 1.5초는 빼고, 프레임 간격이 목표의 1.25배를 넘는 시간이 0.5초 쌓이면 리본 해상도를
-    // 0.82배씩(최저 0.5) 낮춘다. 다시 올리지는 않는다 — 오르내리면 더 거슬린다.
+    // 0.82배씩(최저 0.6 — 더 낮추면 늘려 보이는 계단이 거슬린다) 낮춘다. 다시 올리지는 않는다 — 오르내리면 더 거슬린다.
     let rafId = 0;
     let last = 0;
     let warm = 0;
@@ -201,11 +201,11 @@ export default function SignalField() {
       const dt = last ? Math.min(now - last, 100) : 1000 / 60;
       last = now;
       warm += dt;
-      if (warm > 1500 && resScale > 0.5) {
+      if (warm > 1500 && resScale > 0.6) {
         const target = cap ? 1000 / cap : 1000 / 60;
         slow = dt > target * 1.25 ? slow + dt : Math.max(0, slow - dt * 0.5);
         if (slow > 500) {
-          resScale = Math.max(0.5, resScale * 0.82);
+          resScale = Math.max(0.6, resScale * 0.82);
           slow = 0;
         }
       }

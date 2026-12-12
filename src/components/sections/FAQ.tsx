@@ -1,13 +1,11 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { motion, useInView, AnimatePresence } from "framer-motion";
-import { Plus, Minus } from "@phosphor-icons/react";
-import { useTheme } from "@/context/ThemeContext";
+import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import Link from "next/link";
 import { useLanguage } from "@/context/LanguageContext";
 import SectionHeader from "@/components/ui/SectionHeader";
-import Link from "next/link";
-
+import { EASE_SIGNAL, Reveal } from "@/components/ui/motion";
 
 interface FAQEntry {
   question: string;
@@ -114,55 +112,52 @@ const faqData: Record<"ko" | "en", FAQEntry[]> = {
 };
 
 interface FAQItemProps {
-  question: string;
-  answer: string;
-  link?: { href: string; label: string };
+  faq: FAQEntry;
+  index: number;
   isOpen: boolean;
   onToggle: () => void;
-  index: number;
-  theme: string;
 }
 
-function FAQItem({ question, answer, link, isOpen, onToggle, index, theme }: FAQItemProps) {
+/* 질문 한 줄 — 열리면 + 아이콘이 45° 돌아 ×가 되고, 답변이 높이째 펼쳐진다 */
+function FAQItem({ faq, index, isOpen, onToggle }: FAQItemProps) {
   const panelId = `faq-panel-${index}`;
   const buttonId = `faq-button-${index}`;
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.1 }}
-      className={`border-b last:border-b-0 ${
-        theme === "dark" ? "border-white/10" : "border-gray-900/10"
-      }`}
-    >
-      <button
-        id={buttonId}
-        onClick={onToggle}
-        aria-expanded={isOpen}
-        aria-controls={panelId}
-        className={`w-full py-6 px-2 flex items-center justify-between text-left group ${
-          theme === "dark" ? "hover:text-red-400" : "hover:text-red-500"
-        } transition-colors`}
-      >
-        <span className={`text-lg font-medium pr-8 ${theme === "dark" ? "text-white" : "text-gray-900"}`}>
-          {question}
-        </span>
-        <motion.div
-          animate={{ rotate: isOpen ? 180 : 0 }}
-          transition={{ duration: 0.3 }}
-          className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${
-            isOpen
-              ? "bg-gradient-to-br from-red-500 to-red-700 text-white shadow-[0_0_20px_rgba(220,38,38,0.5)]"
-              : theme === "dark"
-              ? "bg-white/10 text-gray-300 border border-white/10"
-              : "bg-gray-900/5 text-gray-600 border border-gray-900/10"
-          }`}
+    <div className="border-t border-border">
+      <h3>
+        <button
+          id={buttonId}
+          type="button"
+          onClick={onToggle}
+          aria-expanded={isOpen}
+          aria-controls={panelId}
+          className="group flex min-h-[76px] w-full items-center justify-between gap-6 py-6 text-left"
         >
-          {isOpen ? <Minus size={18} weight="bold" /> : <Plus size={18} weight="bold" />}
-        </motion.div>
-      </button>
-
-      <AnimatePresence>
+          <span className="flex items-baseline gap-4">
+            <span className="font-mono text-xs text-text-muted">{String(index + 1).padStart(2, "0")}</span>
+            <span
+              className={`text-[17px] font-semibold leading-snug transition-colors duration-300 sm:text-[19px] ${
+                isOpen ? "text-volt" : "text-paper group-hover:text-volt"
+              }`}
+            >
+              {faq.question}
+            </span>
+          </span>
+          <motion.span
+            aria-hidden
+            animate={{ rotate: isOpen ? 45 : 0 }}
+            transition={{ duration: 0.35, ease: EASE_SIGNAL }}
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-colors duration-300 ${
+              isOpen ? "border-volt bg-volt text-ink" : "border-border-strong text-paper group-hover:border-volt"
+            }`}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </motion.span>
+        </button>
+      </h3>
+      <AnimatePresence initial={false}>
         {isOpen && (
           <motion.div
             id={panelId}
@@ -171,19 +166,17 @@ function FAQItem({ question, answer, link, isOpen, onToggle, index, theme }: FAQ
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.3 }}
+            transition={{ duration: 0.45, ease: EASE_SIGNAL }}
             className="overflow-hidden"
           >
-            <div className="pb-6 px-2">
-              <p className={`leading-relaxed ${theme === "dark" ? "text-gray-300" : "text-gray-700"}`}>
-                {answer}
-              </p>
-              {link && (
+            <div className="pb-7 pl-9 pr-4 sm:pr-16">
+              <p className="text-base leading-[1.8] text-mist">{faq.answer}</p>
+              {faq.link && (
                 <Link
-                  href={link.href}
-                  className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-red-500 hover:text-red-400 transition-colors"
+                  href={faq.link.href}
+                  className="link-sweep mt-4 inline-flex items-center gap-1.5 pb-0.5 text-sm font-medium text-volt"
                 >
-                  {link.label}
+                  {faq.link.label}
                   <span aria-hidden>→</span>
                 </Link>
               )}
@@ -191,116 +184,74 @@ function FAQItem({ question, answer, link, isOpen, onToggle, index, theme }: FAQ
           </motion.div>
         )}
       </AnimatePresence>
-    </motion.div>
+    </div>
   );
 }
 
+const content = {
+  ko: {
+    subtitle: "FAQ",
+    title: "자주 묻는",
+    titleHighlight: "질문",
+    description: "프로젝트 진행에 대해 궁금하신 점을 확인하세요",
+    moreQuestions: "더 궁금한 점이 있으신가요?",
+    contactUs: "문의하기",
+  },
+  en: {
+    subtitle: "FAQ",
+    title: "Frequently Asked",
+    titleHighlight: "Questions",
+    description: "Find answers to common questions about our projects",
+    moreQuestions: "Have more questions?",
+    contactUs: "Contact Us",
+  },
+};
+
 export default function FAQ() {
-  const ref = useRef<HTMLDivElement>(null);
-  const isInView = useInView(ref, { once: true, margin: "-100px" });
   const [openIndex, setOpenIndex] = useState<number | null>(0);
-  const { theme } = useTheme();
   const { language } = useLanguage();
-
   const faqs = faqData[language];
-
-  const content = {
-    ko: {
-      subtitle: "FAQ",
-      title: "자주 묻는",
-      titleHighlight: "질문",
-      description: "프로젝트 진행에 대해 궁금하신 점을 확인하세요",
-      moreQuestions: "더 궁금한 점이 있으신가요?",
-      contactUs: "문의하기",
-    },
-    en: {
-      subtitle: "FAQ",
-      title: "Frequently Asked",
-      titleHighlight: "Questions",
-      description: "Find answers to common questions about our projects",
-      moreQuestions: "Have more questions?",
-      contactUs: "Contact Us",
-    },
-  };
-
   const t = content[language];
 
   return (
-    <section
-      id="faq"
-      className={`relative py-32 overflow-hidden ${
-        theme === "dark" ? "bg-gray-950" : "bg-white"
-      }`}
-    >
-      {/* Ambient liquid-glass refraction source */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div
-          className={`glass-ambient animate-drift top-[15%] right-[-5%] w-[540px] h-[540px] ${
-            theme === "dark" ? "bg-red-600" : "bg-red-300"
-          }`}
-        />
-      </div>
-
-      <div ref={ref} className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Section header */}
-        <motion.div
-          initial={{ opacity: 0, y: 50 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.8 }}
-          className="text-center mb-16"
-        >
+    <section id="faq" className="relative py-32">
+      <div className="relative mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] lg:gap-20 lg:px-8">
+        <div className="lg:sticky lg:top-28 lg:self-start">
           <SectionHeader
+            index="06"
             eyebrow={t.subtitle}
             title={t.title}
             highlight={t.titleHighlight}
             description={t.description}
           />
-        </motion.div>
+          <Reveal delay={0.2} className="mt-10">
+            <p className="text-sm text-text-muted">{t.moreQuestions}</p>
+            <a
+              href="#contact"
+              onClick={(e) => {
+                e.preventDefault();
+                document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
+              }}
+              className="btn-secondary mt-3 px-6 text-[15px]"
+            >
+              {t.contactUs}
+            </a>
+          </Reveal>
+        </div>
 
-        {/* FAQ Items */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={isInView ? { opacity: 1 } : {}}
-          transition={{ duration: 0.8, delay: 0.2 }}
-          className="glass-panel rounded-3xl p-4 sm:p-6"
-        >
-          {faqs.map((faq, index) => (
-            <FAQItem
-              key={index}
-              question={faq.question}
-              answer={faq.answer}
-              link={faq.link}
-              isOpen={openIndex === index}
-              onToggle={() => setOpenIndex(openIndex === index ? null : index)}
-              index={index}
-              theme={theme}
-            />
-          ))}
-        </motion.div>
-
-        {/* CTA */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.8, delay: 0.6 }}
-          className="mt-12 text-center"
-        >
-          <p className={`mb-4 ${theme === "dark" ? "text-gray-400" : "text-gray-600"}`}>
-            {t.moreQuestions}
-          </p>
-          <motion.a
-            href="#contact"
-            onClick={(e) => {
-              e.preventDefault();
-              document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
-            }}
-            className="inline-flex items-center gap-2 text-red-500 hover:text-red-400 transition-colors font-medium"
-            whileHover={{ x: 5 }}
-          >
-            {t.contactUs}
-            <span>→</span>
-          </motion.a>
-        </motion.div>
+        <Reveal delay={0.1}>
+          <div className="border-b border-border">
+            {faqs.map((faq, index) => (
+              <FAQItem
+                key={faq.question}
+                faq={faq}
+                index={index}
+                isOpen={openIndex === index}
+                onToggle={() => setOpenIndex(openIndex === index ? null : index)}
+              />
+            ))}
+          </div>
+        </Reveal>
       </div>
     </section>
   );

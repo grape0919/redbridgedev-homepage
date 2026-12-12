@@ -21,7 +21,7 @@ export function RbdProcessConsultation(props: IconProps) {
         strokeLinejoin="round"
       />
       <circle cx="9" cy="9.5" r="1" fill="currentColor" fillOpacity="0.3" />
-      <circle cx="12" cy="9.5" r="1" fill="#F87171" />
+      <circle cx="12" cy="9.5" r="1" style={{ fill: "var(--volt)" }} />
       <circle cx="15" cy="9.5" r="1" fill="currentColor" fillOpacity="0.3" />
     </svg>
   );
@@ -58,7 +58,7 @@ export function RbdProcessPlanning(props: IconProps) {
       />
       <path
         d="M10 13.5L11.2 14.7L14.8 11.1"
-        stroke="#F87171"
+        style={{ stroke: "var(--volt)" }}
         strokeWidth="1.75"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -79,7 +79,7 @@ export function RbdProcessDesign(props: IconProps) {
       />
       <circle cx="8.25" cy="11" r="1.1" fill="currentColor" fillOpacity="0.3" />
       <circle cx="11.75" cy="8.25" r="1.1" fill="currentColor" fillOpacity="0.3" />
-      <circle cx="15.5" cy="10.5" r="1.1" fill="#F87171" />
+      <circle cx="15.5" cy="10.5" r="1.1" style={{ fill: "var(--volt)" }} />
     </svg>
   );
 }
@@ -103,13 +103,13 @@ export function RbdProcessDevelopment(props: IconProps) {
       />
       <path
         d="M11.75 7V17"
-        stroke="#F87171"
+        style={{ stroke: "var(--volt)" }}
         strokeWidth="1.75"
         strokeLinecap="round"
       />
       <path
         d="M11.75 14.5H14.75"
-        stroke="#F87171"
+        style={{ stroke: "var(--volt)" }}
         strokeWidth="1.75"
         strokeLinecap="round"
       />
@@ -135,7 +135,7 @@ export function RbdProcessTesting(props: IconProps) {
       />
       <path
         d="M8 14L10.5 16.5L16 11"
-        stroke="#F87171"
+        style={{ stroke: "var(--volt)" }}
         strokeWidth="1.75"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -170,7 +170,7 @@ export function RbdProcessLaunch(props: IconProps) {
         />
         <path
           d="M8.25 16.75C7.61645 17.0875 7.00522 17.5354 6.46248 18.0782C5.54703 18.9936 5.16667 20.25 5.16667 20.25C5.16667 20.25 6.42303 19.8696 7.33848 18.9542C7.88122 18.4114 8.32913 17.8002 8.66667 17.1667"
-          stroke="#F87171"
+          style={{ stroke: "var(--volt)" }}
           strokeWidth="1.75"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -205,7 +205,7 @@ export function RbdProcessMaintenance(props: IconProps) {
       />
       <path
         d="M9 14.5H10.5L11.5 12.5L12.5 16L13.5 14.5H15"
-        stroke="#F87171"
+        style={{ stroke: "var(--volt)" }}
         strokeWidth="1.75"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -250,7 +250,7 @@ export function RbdServiceWeb(props: IconProps) {
         strokeWidth="1.75"
         strokeLinecap="round"
       />
-      <circle cx="16.75" cy="8.25" r="1" fill="#F87171" />
+      <circle cx="16.75" cy="8.25" r="1" style={{ fill: "var(--volt)" }} />
     </svg>
   );
 }
@@ -280,7 +280,7 @@ export function RbdServiceApp(props: IconProps) {
         strokeWidth="1.75"
         strokeLinecap="round"
       />
-      <circle cx="12" cy="17.25" r="0.9" fill="#F87171" />
+      <circle cx="12" cy="17.25" r="0.9" style={{ fill: "var(--volt)" }} />
     </svg>
   );
 }
@@ -294,7 +294,7 @@ export function RbdServiceBackend(props: IconProps) {
       <path d="M8 7H11" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
       <path d="M8 12H11" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
       <path d="M8 17H11" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
-      <circle cx="16" cy="7" r="1" fill="#F87171" />
+      <circle cx="16" cy="7" r="1" style={{ fill: "var(--volt)" }} />
       <circle cx="16" cy="12" r="1" fill="currentColor" fillOpacity="0.3" />
       <circle cx="16" cy="17" r="1" fill="currentColor" fillOpacity="0.3" />
     </svg>
@@ -325,7 +325,7 @@ export function RbdServiceDatabase(props: IconProps) {
       />
       <path
         d="M18.5 17.5H20.25"
-        stroke="#F87171"
+        style={{ stroke: "var(--volt)" }}
         strokeWidth="1.75"
         strokeLinecap="round"
       />
@@ -352,7 +352,7 @@ export function RbdServiceCloud(props: IconProps) {
       />
       <path
         d="M15.75 14H18.25"
-        stroke="#F87171"
+        style={{ stroke: "var(--volt)" }}
         strokeWidth="1.75"
         strokeLinecap="round"
       />
@@ -377,7 +377,7 @@ export function RbdServiceSolution(props: IconProps) {
       />
       <path
         d="M10.5 15.5C11.1667 16.1667 12.8333 16.1667 13.5 15.5"
-        stroke="#F87171"
+        style={{ stroke: "var(--volt)" }}
         strokeWidth="1.75"
         strokeLinecap="round"
       />
@@ -406,7 +406,7 @@ export function RbdValueStability(props: IconProps) {
       />
       <path
         d="M8.5 13.5H15.5"
-        stroke="#F87171"
+        style={{ stroke: "var(--volt)" }}
         strokeWidth="1.75"
         strokeLinecap="round"
       />
@@ -441,7 +441,7 @@ export function RbdValueScalability(props: IconProps) {
       />
       <path
         d="M16.25 4H18V5.75"
-        stroke="#F87171"
+        style={{ stroke: "var(--volt)" }}
         strokeWidth="1.75"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -470,7 +470,7 @@ export function RbdValueCollaboration(props: IconProps) {
       />
       <path
         d="M9.75 15.25H14.25"
-        stroke="#F87171"
+        style={{ stroke: "var(--volt)" }}
         strokeWidth="1.75"
         strokeLinecap="round"
       />
@@ -490,7 +490,7 @@ export function RbdValueGoal(props: IconProps) {
         strokeWidth="1.75"
         strokeOpacity="0.45"
       />
-      <circle cx="12" cy="12" r="1.5" fill="#F87171" />
+      <circle cx="12" cy="12" r="1.5" style={{ fill: "var(--volt)" }} />
     </svg>
   );
 }
@@ -520,7 +520,7 @@ export function RbdValueExpertise(props: IconProps) {
       />
       <path
         d="M12 6L12.6176 7.2512L14 7.45154L13 8.42658L13.2361 9.80246L12 9.152L10.7639 9.80246L11 8.42658L10 7.45154L11.3824 7.2512L12 6Z"
-        fill="#F87171"
+        style={{ fill: "var(--volt)" }}
       />
     </svg>
   );
@@ -556,7 +556,7 @@ export function RbdValueProcess(props: IconProps) {
         />
         <path
           d="M18.25 15.25L19.5 16.5L20.75 15.25"
-          stroke="#F87171"
+          style={{ stroke: "var(--volt)" }}
           strokeWidth="1.75"
           strokeLinecap="round"
           strokeLinejoin="round"

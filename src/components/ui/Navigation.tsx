@@ -2,31 +2,27 @@
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { List, X } from "@phosphor-icons/react";
-import Image from "next/image";
-import { useTheme } from "@/context/ThemeContext";
 import { useLanguage } from "@/context/LanguageContext";
-import ThemeToggle from "./ThemeToggle";
 import LanguageToggle from "./LanguageToggle";
+import BrandLockup from "./BrandMark";
+import { EASE_SIGNAL } from "./motion";
 
 const navItems = {
   ko: [
-    { name: "서비스", href: "#services" },
     { name: "AI 자동화", href: "/ax/" },
+    { name: "서비스", href: "#services" },
     { name: "포트폴리오", href: "#portfolio" },
     { name: "프로세스", href: "#process" },
     { name: "FAQ", href: "#faq" },
     { name: "가이드", href: "/guides/" },
-    { name: "문의", href: "#contact" },
   ],
   en: [
-    { name: "Services", href: "#services" },
     { name: "AI Automation", href: "/ax/" },
+    { name: "Services", href: "#services" },
     { name: "Portfolio", href: "#portfolio" },
     { name: "Process", href: "#process" },
     { name: "FAQ", href: "#faq" },
     { name: "Guides", href: "/guides/" },
-    { name: "Contact", href: "#contact" },
   ],
 };
 
@@ -34,236 +30,201 @@ export default function Navigation() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("hero");
-  const { theme } = useTheme();
   const { language } = useLanguage();
 
   const items = navItems[language];
 
   useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 50);
-
-      // Update active section based on scroll position
-      const sections = items.map((item) => item.href.slice(1));
-      for (const section of sections.reverse()) {
-        const element = document.getElementById(section);
-        if (element) {
-          const rect = element.getBoundingClientRect();
-          if (rect.top <= 150) {
-            setActiveSection(section);
-            break;
-          }
-        }
+    let rafId = 0;
+    const update = () => {
+      rafId = 0;
+      setIsScrolled(window.scrollY > 40);
+      // 화면 위쪽 150px을 지난 마지막 섹션이 현재 섹션
+      const ids = ["hero", "ax", "services", "portfolio", "process", "about", "faq", "contact"];
+      let current = "hero";
+      for (const id of ids) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= 150) current = id;
       }
+      setActiveSection(current);
     };
+    const onScroll = () => {
+      if (!rafId) rafId = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, []);
 
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, [items]);
-
-  const scrollToSection = (href: string) => {
-    // 섹션 앵커는 스크롤, 그 외(/guides/ 등)는 라우트 이동
+  const go = (href: string) => {
+    // 섹션 앵커는 스크롤, 그 외(/ax/, /guides/)는 라우트 이동
     if (href.startsWith("#")) {
-      const element = document.querySelector(href);
-      if (element) {
-        element.scrollIntoView({ behavior: "smooth" });
-      }
+      document.querySelector(href)?.scrollIntoView({ behavior: "smooth" });
     } else {
       window.location.assign(href);
     }
     setIsMobileMenuOpen(false);
   };
 
-  const ctaText = language === "ko" ? "프로젝트 문의" : "Get Started";
-  // 스크롤 전에는 내비가 투명한 채로 어두운 히어로 위에 놓인다 — 테마와 무관하게 밝은 색을 쓴다
-  const onDark = theme === "dark" || !isScrolled;
+  const ctaText = language === "ko" ? "프로젝트 문의" : "Start a Project";
 
   return (
     <>
       <motion.nav
-        initial={{ y: -100 }}
+        initial={{ y: -80 }}
         animate={{ y: 0 }}
-        transition={{ duration: 0.6, ease: "easeOut" }}
+        transition={{ duration: 0.7, ease: EASE_SIGNAL }}
         className="fixed top-0 inset-x-0 z-50"
       >
-        {/* 얇은 막대(56px) — 스크롤 전에는 투명, 스크롤하면 단색 배경과 아래 실선 한 줄. 블러·그림자·둥근 패널 없음 */}
+        {/* 56px 평면 막대: 히어로 위에서는 투명, 스크롤하면 단색 잉크 배경 + 아래 실선 1개. backdrop-filter·그림자 없음 (CLAUDE.md 상단바 규칙) */}
         <div
           className={`border-b transition-colors duration-300 ${
-            !isScrolled && !isMobileMenuOpen
-              ? "bg-transparent border-transparent"
-              : theme === "dark"
-              ? "bg-black/95 border-white/10"
-              : "bg-white/95 border-gray-200"
+            isScrolled || isMobileMenuOpen
+              ? "bg-ink border-border"
+              : "bg-transparent border-transparent"
           }`}
         >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-14">
-            {/* Logo */}
-            <motion.a
+          <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-6 px-4 sm:px-6 lg:px-8">
+            <a
               href="#hero"
               onClick={(e) => {
                 e.preventDefault();
-                scrollToSection("#hero");
+                go("#hero");
               }}
-              className="flex items-center gap-3 group"
-              whileHover={{ scale: 1.02 }}
+              aria-label="RED BRIDGE DEV — 맨 위로"
             >
-              <Image
-                src={onDark ? "/logo_white.png" : "/logo_red.png"}
-                alt="RED BRIDGE DEV"
-                width={160}
-                height={40}
-                className="h-7 w-auto"
-                priority
-              />
-            </motion.a>
+              <BrandLockup />
+            </a>
 
-            {/* Desktop Navigation */}
-            <div className="hidden lg:flex items-center gap-6">
-              {items.map((item) => (
-                <motion.a
-                  key={item.name}
-                  href={item.href}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    scrollToSection(item.href);
-                  }}
-                  className={`relative text-sm font-medium transition-colors ${
-                    activeSection === item.href.slice(1)
-                      ? "text-red-500"
-                      : onDark
-                      ? "text-gray-300 hover:text-white"
-                      : "text-gray-600 hover:text-gray-900"
-                  }`}
-                  whileHover={{ y: -2 }}
-                >
-                  {item.name}
-                  {activeSection === item.href.slice(1) && (
-                    <motion.div
-                      layoutId="activeSection"
-                      className="absolute -bottom-1 left-0 right-0 h-0.5 bg-red-500"
-                      transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                    />
-                  )}
-                </motion.a>
-              ))}
-
-              <div className="flex items-center gap-3 ml-2">
-                <LanguageToggle />
-                <ThemeToggle />
-              </div>
-
-              <motion.a
-                href="#contact"
-                onClick={(e) => {
-                  e.preventDefault();
-                  scrollToSection("#contact");
-                }}
-                className="btn-primary px-5 py-2 text-sm"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-              >
-                {ctaText}
-              </motion.a>
-            </div>
-
-            {/* Mobile Menu Button */}
-            <div className="lg:hidden flex items-center">
-              <motion.button
-                className={`p-2 ${onDark ? "text-white" : "text-gray-900"}`}
-                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                aria-label={isMobileMenuOpen ? (language === "ko" ? "메뉴 닫기" : "Close menu") : (language === "ko" ? "메뉴 열기" : "Open menu")}
-                aria-expanded={isMobileMenuOpen}
-                whileTap={{ scale: 0.9 }}
-              >
-                {isMobileMenuOpen ? <X size={24} weight="bold" /> : <List size={24} weight="bold" />}
-              </motion.button>
-            </div>
-          </div>
-        </div>
-        </div>
-      </motion.nav>
-
-      {/* Mobile Menu */}
-      <AnimatePresence>
-        {isMobileMenuOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-40 lg:hidden"
-          >
-            <div
-              className={`absolute inset-0 ${
-                theme === "dark" ? "bg-black/80" : "bg-white/85"
-              }`}
-              onClick={() => setIsMobileMenuOpen(false)}
-            />
-            <motion.div
-              initial={{ x: "100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "100%" }}
-              transition={{ type: "spring", damping: 25, stiffness: 200 }}
-              className="absolute right-0 top-14 bottom-0 w-72 max-w-[85vw]"
-            >
-              {/* 불투명 단색 패널 — 블러가 없으므로 뒤 본문이 비치면 글자가 겹쳐 읽기 어렵다 */}
-              <div
-                className={`h-full p-8 overflow-y-auto border-l ${
-                  theme === "dark" ? "bg-[#0b0b0d] border-white/10" : "bg-white border-gray-200"
-                }`}
-              >
-              <div className="flex flex-col gap-6">
-                {items.map((item, index) => (
-                  <motion.a
+            <div className="hidden items-center gap-8 lg:flex">
+              {items.map((item) => {
+                const active = activeSection === item.href.slice(1);
+                return (
+                  <a
                     key={item.name}
                     href={item.href}
                     onClick={(e) => {
                       e.preventDefault();
-                      scrollToSection(item.href);
+                      go(item.href);
                     }}
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: index * 0.1 }}
-                    className={`text-2xl font-light ${
-                      activeSection === item.href.slice(1)
-                        ? "text-red-500"
-                        : theme === "dark"
-                        ? "text-gray-300"
-                        : "text-gray-700"
+                    className={`link-sweep relative pb-0.5 text-[15px] transition-colors ${
+                      active ? "text-paper" : "text-[#c9cdd8] hover:text-paper"
                     }`}
                   >
                     {item.name}
-                  </motion.a>
+                    {active && (
+                      <motion.span
+                        layoutId="nav-active"
+                        className="absolute -top-2 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-volt"
+                        transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                      />
+                    )}
+                  </a>
+                );
+              })}
+            </div>
+
+            <div className="hidden items-center gap-3 lg:flex">
+              <LanguageToggle />
+              <a
+                href="#contact"
+                onClick={(e) => {
+                  e.preventDefault();
+                  go("#contact");
+                }}
+                className="btn-primary px-5 text-[15px]"
+              >
+                {ctaText}
+              </a>
+            </div>
+
+            {/* 휴대폰 메뉴 버튼 — 두 줄이 X로 모핑된다 */}
+            <button
+              type="button"
+              className="relative flex h-11 w-11 items-center justify-center rounded-full border border-border-strong lg:hidden"
+              onClick={() => setIsMobileMenuOpen((v) => !v)}
+              aria-label={
+                isMobileMenuOpen
+                  ? language === "ko" ? "메뉴 닫기" : "Close menu"
+                  : language === "ko" ? "메뉴 열기" : "Open menu"
+              }
+              aria-expanded={isMobileMenuOpen}
+            >
+              <motion.span
+                className="absolute h-[1.5px] w-5 rounded bg-paper"
+                animate={isMobileMenuOpen ? { rotate: 45, y: 0 } : { rotate: 0, y: -4 }}
+                transition={{ duration: 0.3, ease: EASE_SIGNAL }}
+              />
+              <motion.span
+                className="absolute h-[1.5px] w-5 rounded bg-paper"
+                animate={isMobileMenuOpen ? { rotate: -45, y: 0 } : { rotate: 0, y: 4 }}
+                transition={{ duration: 0.3, ease: EASE_SIGNAL }}
+              />
+            </button>
+          </div>
+        </div>
+      </motion.nav>
+
+      {/* 휴대폰 메뉴 — 화면 전체를 덮는 잉크색 패널, 항목이 차례로 올라온다 */}
+      <AnimatePresence>
+        {isMobileMenuOpen && (
+          <motion.div
+            initial={{ clipPath: "circle(0% at calc(100% - 40px) 34px)" }}
+            animate={{ clipPath: "circle(150% at calc(100% - 40px) 34px)" }}
+            exit={{ clipPath: "circle(0% at calc(100% - 40px) 34px)" }}
+            transition={{ duration: 0.6, ease: EASE_SIGNAL }}
+            className="fixed inset-0 z-40 bg-ink pt-14 lg:hidden"
+          >
+            <div className="flex h-full flex-col overflow-y-auto px-6 pb-10 pt-8">
+              <ul className="flex flex-col">
+                {[...items, { name: language === "ko" ? "문의" : "Contact", href: "#contact" }].map((item, index) => (
+                  <motion.li
+                    key={item.name}
+                    initial={{ opacity: 0, y: 24 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.15 + index * 0.06, duration: 0.5, ease: EASE_SIGNAL }}
+                    className="border-b border-border"
+                  >
+                    <a
+                      href={item.href}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        go(item.href);
+                      }}
+                      className={`flex items-baseline gap-4 py-4 font-display text-[28px] font-bold tracking-[-0.03em] ${
+                        activeSection === item.href.slice(1) ? "text-volt" : "text-paper"
+                      }`}
+                    >
+                      <span className="font-mono text-xs font-normal text-text-muted">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      {item.name}
+                    </a>
+                  </motion.li>
                 ))}
-                <motion.a
+              </ul>
+              <motion.div
+                initial={{ opacity: 0, y: 24 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.6, duration: 0.5, ease: EASE_SIGNAL }}
+                className="mt-auto flex items-center justify-between gap-4 pt-10"
+              >
+                <LanguageToggle />
+                <a
                   href="#contact"
                   onClick={(e) => {
                     e.preventDefault();
-                    scrollToSection("#contact");
+                    go("#contact");
                   }}
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.7 }}
-                  className="btn-primary mt-4 px-6 py-3 w-full"
+                  className="btn-primary flex-1 px-6 py-3"
                 >
                   {ctaText}
-                </motion.a>
-
-                <motion.div
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.8 }}
-                  className={`mt-6 pt-6 flex items-center gap-3 border-t ${
-                    theme === "dark" ? "border-gray-800" : "border-gray-200"
-                  }`}
-                >
-                  <LanguageToggle />
-                  <ThemeToggle />
-                </motion.div>
-              </div>
-              </div>
-            </motion.div>
+                </a>
+              </motion.div>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

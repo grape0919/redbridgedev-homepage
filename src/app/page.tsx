@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import Navigation from "@/components/ui/Navigation";
 // import LoadingScreen from "@/components/ui/LoadingScreen";
 import Hero from "@/components/sections/Hero";
+import AX from "@/components/sections/AX";
 import About from "@/components/sections/About";
 import Services from "@/components/sections/Services";
 import Process from "@/components/sections/Process";
@@ -48,8 +49,9 @@ export default function Home() {
       {/* <LoadingScreen /> */}
       <main ref={main} className="relative">
         <Navigation />
-        {/* 설득 흐름: 가치 제안 → 무엇을 → 증거 → 어떻게 → 왜 우리 → 궁금증 → 문의 */}
+        {/* 설득 흐름: 가치 제안 → AI 업무 자동화(AX) → 무엇을 → 증거 → 어떻게 → 왜 우리 → 궁금증 → 문의 */}
         <Hero />
+        <AX />
         <Services />
         <Portfolio />
         <Process />

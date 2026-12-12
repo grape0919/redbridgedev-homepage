@@ -7,9 +7,8 @@ import {
   Envelope,
   ArrowUp,
 } from "@phosphor-icons/react";
-import Image from "next/image";
-import { useTheme } from "@/context/ThemeContext";
 import { useLanguage } from "@/context/LanguageContext";
+import BrandLockup from "@/components/ui/BrandMark";
 
 const footerLinksData = {
   ko: {
@@ -51,7 +50,7 @@ const socialLinks = [
 
 const content = {
   ko: {
-    tagline1: "기획부터 운영까지 책임지는 개발 에이전시.",
+    tagline1: "업무와 AI를 잇는 AX 파트너.",
     tagline2: "홈페이지·웹서비스·MVP부터 AI 업무 자동화까지 만듭니다.",
     servicesTitle: "서비스",
     companyTitle: "회사",
@@ -59,11 +58,11 @@ const content = {
     emailLabel: "이메일",
     phoneLabel: "전화",
     addressLabel: "주소",
-    address: "서울특별시 중구",
+    address: "경기도 안산시 상록구",
     privacyPolicy: "개인정보처리방침",
   },
   en: {
-    tagline1: "A development agency that owns planning through operations.",
+    tagline1: "An AX partner connecting your work and AI.",
     tagline2: "Websites, web services, MVPs, and AI workflow automation.",
     servicesTitle: "Services",
     companyTitle: "Company",
@@ -71,15 +70,13 @@ const content = {
     emailLabel: "Email",
     phoneLabel: "Phone",
     addressLabel: "Address",
-    address: "Jung-gu, Seoul, Korea",
+    address: "Sangnok-gu, Ansan-si, Gyeonggi-do, Korea",
     privacyPolicy: "Privacy Policy",
   },
 };
 
 export default function Footer() {
-  const { theme } = useTheme();
   const { language } = useLanguage();
-
   const t = content[language];
   const footerLinks = footerLinksData[language];
 
@@ -87,6 +84,7 @@ export default function Footer() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  // 서브페이지에서는 섹션이 없으므로 메인 페이지의 해당 섹션으로 이동한다
   const scrollToSection = (href: string) => {
     if (href.startsWith("#")) {
       const element = document.querySelector(href);
@@ -106,64 +104,49 @@ export default function Footer() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  const linkClass = "link-sweep pb-0.5 text-[15px] text-[#c9cdd8] transition-colors hover:text-paper";
+
   return (
-    <footer className={`relative border-t ${
-      theme === "dark"
-        ? "bg-black border-gray-800"
-        : "bg-white border-gray-200"
-    }`}>
-      {/* Main footer content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12">
-          {/* Brand */}
-          <div className="lg:col-span-1">
+    <footer className="relative overflow-hidden border-t border-border bg-ink">
+      <div className="mx-auto max-w-7xl px-4 pb-10 pt-20 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 gap-12 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+          <div>
             <a
               href="#hero"
               onClick={(e) => {
                 e.preventDefault();
-                scrollToTop();
+                if (document.getElementById("hero")) scrollToTop();
+                else window.location.assign("/");
               }}
-              className="flex items-center gap-3 group mb-6"
+              aria-label="RED BRIDGE DEV"
+              className="inline-block"
             >
-              <Image
-                src={theme === "dark" ? "/logo_white.png" : "/logo_red.png"}
-                alt="RED BRIDGE DEV"
-                width={160}
-                height={40}
-                className="h-10 w-auto"
-              />
+              <BrandLockup label="RED BRIDGE DEV" />
             </a>
-            <p className={`text-sm leading-relaxed mb-6 ${theme === "dark" ? "text-gray-400" : "text-gray-600"}`}>
+            <p className="mt-6 max-w-xs text-[15px] leading-relaxed text-mist">
               {t.tagline1}
               <br />
               {t.tagline2}
             </p>
-            <div className="flex gap-4">
+            <div className="mt-6 flex gap-3">
               {socialLinks.map((social) => (
-                <motion.a
+                <a
                   key={social.name}
                   href={social.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  target={social.href.startsWith("http") ? "_blank" : undefined}
+                  rel={social.href.startsWith("http") ? "noopener noreferrer" : undefined}
                   aria-label={social.name}
-                  className={`w-10 h-10 rounded-lg flex items-center justify-center transition-all ${
-                    theme === "dark"
-                      ? "bg-gray-900 text-gray-400 hover:bg-red-900/30 hover:text-red-500"
-                      : "bg-gray-100 text-gray-500 hover:bg-red-100 hover:text-red-500"
-                  }`}
-                  whileHover={{ scale: 1.1, y: -2 }}
-                  whileTap={{ scale: 0.95 }}
+                  className="flex h-11 w-11 items-center justify-center rounded-full border border-border-strong text-mist transition-colors duration-300 hover:border-volt hover:bg-volt hover:text-ink"
                 >
-                  <social.icon weight="duotone" className="w-5 h-5" />
-                </motion.a>
+                  <social.icon size={18} weight="regular" />
+                </a>
               ))}
             </div>
           </div>
 
-          {/* Services */}
           <div>
-            <h3 className={`font-semibold mb-6 ${theme === "dark" ? "text-white" : "text-gray-900"}`}>{t.servicesTitle}</h3>
-            <ul className="space-y-4">
+            <h3 className="eyebrow mb-6">{t.servicesTitle}</h3>
+            <ul className="space-y-3">
               {footerLinks.services.map((link) => (
                 <li key={link.name}>
                   <a
@@ -174,7 +157,7 @@ export default function Footer() {
                         scrollToSection(link.href);
                       }
                     }}
-                    className={`hover:text-red-400 transition-colors text-sm ${theme === "dark" ? "text-gray-400" : "text-gray-600"}`}
+                    className={linkClass}
                   >
                     {link.name}
                   </a>
@@ -183,10 +166,9 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Company */}
           <div>
-            <h3 className={`font-semibold mb-6 ${theme === "dark" ? "text-white" : "text-gray-900"}`}>{t.companyTitle}</h3>
-            <ul className="space-y-4">
+            <h3 className="eyebrow mb-6">{t.companyTitle}</h3>
+            <ul className="space-y-3">
               {footerLinks.company.map((link) => (
                 <li key={link.name}>
                   <a
@@ -197,7 +179,7 @@ export default function Footer() {
                         scrollToSection(link.href);
                       }
                     }}
-                    className={`hover:text-red-400 transition-colors text-sm ${theme === "dark" ? "text-gray-400" : "text-gray-600"}`}
+                    className={linkClass}
                   >
                     {link.name}
                   </a>
@@ -206,82 +188,72 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Contact info */}
           <div>
-            <h3 className={`font-semibold mb-6 ${theme === "dark" ? "text-white" : "text-gray-900"}`}>{t.contactTitle}</h3>
-            <ul className="space-y-4 text-sm">
-              <li className={theme === "dark" ? "text-gray-400" : "text-gray-600"}>
-                <span className="block text-gray-500 mb-1">{t.emailLabel}</span>
-                <a
-                  href="mailto:contact@redbridgedev.ai.kr"
-                  className="hover:text-red-400 transition-colors"
-                >
+            <h3 className="eyebrow mb-6">{t.contactTitle}</h3>
+            <ul className="space-y-4 text-[15px]">
+              <li>
+                <span className="mb-1 block font-mono text-xs text-text-muted">{t.emailLabel}</span>
+                <a href="mailto:contact@redbridgedev.ai.kr" className={`${linkClass} break-all`}>
                   contact@redbridgedev.ai.kr
                 </a>
               </li>
-              <li className={theme === "dark" ? "text-gray-400" : "text-gray-600"}>
-                <span className="block text-gray-500 mb-1">{t.phoneLabel}</span>
-                <a
-                  href="tel:010-2896-5049"
-                  className="hover:text-red-400 transition-colors"
-                >
+              <li>
+                <span className="mb-1 block font-mono text-xs text-text-muted">{t.phoneLabel}</span>
+                <a href="tel:010-2896-5049" className={linkClass}>
                   010-2896-5049
                 </a>
               </li>
-              <li className={theme === "dark" ? "text-gray-400" : "text-gray-600"}>
-                <span className="block text-gray-500 mb-1">{t.addressLabel}</span>
-                {t.address}
+              <li>
+                <span className="mb-1 block font-mono text-xs text-text-muted">{t.addressLabel}</span>
+                <span className="text-[#c9cdd8]">{t.address}</span>
               </li>
             </ul>
           </div>
         </div>
-      </div>
 
-      {/* Bottom bar */}
-      <div className={`border-t ${theme === "dark" ? "border-gray-800" : "border-gray-200"}`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="text-gray-500 text-sm text-center sm:text-left">
-              <p>© {new Date().getFullYear()} RED BRIDGE DEV {language === "ko" && "(레드 브릿지 데브)"}. All rights reserved.</p>
-              <div className="text-xs mt-2 text-gray-400 space-y-0.5">
-                <p>{language === "ko" ? "상호: 레드브릿지데브 | 대표자명: 김홍교" : "Business Name: RED BRIDGE DEV | CEO: Hongkyo Kim"}</p>
-                <p>{language === "ko" ? "사업자등록번호: 494-36-01450" : "Business Registration: 494-36-01450"}</p>
-                <p>{language === "ko" ? "사업장 주소: 경기도 안산시 상록구 초당5길 16, 202호" : "Address: 202, 16 Chodang 5-gil, Sangnok-gu, Ansan-si, Gyeonggi-do, Korea"}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-6 text-sm">
-              <a
-                href="/개인정보처리방침.pdf"
-                download
-                className={`text-gray-500 transition-colors ${theme === "dark" ? "hover:text-gray-300" : "hover:text-gray-700"}`}
-              >
-                {t.privacyPolicy}
-              </a>
+        {/* 큰 워드마크 — 윤곽선 글자, 호버하면 볼트로 차오른다 */}
+        <div aria-hidden className="group mt-20 select-none overflow-hidden">
+          <p className="text-outline text-outline-fill whitespace-nowrap font-display text-[clamp(56px,15.5vw,220px)] font-bold leading-[0.85] tracking-[-0.06em] text-[#2a2f3d] transition-colors duration-700 group-hover:text-volt">
+            RED BRIDGE
+          </p>
+        </div>
+
+        <div className="mt-10 flex flex-col items-start justify-between gap-6 border-t border-border pt-8 sm:flex-row">
+          <div className="text-sm text-text-muted">
+            <p>
+              © {new Date().getFullYear()} RED BRIDGE DEV {language === "ko" && "(레드 브릿지 데브)"}. All rights reserved.
+            </p>
+            <div className="mt-2 space-y-0.5 text-xs">
+              <p>{language === "ko" ? "상호: 레드브릿지데브 | 대표자명: 김홍교" : "Business Name: RED BRIDGE DEV | CEO: Hongkyo Kim"}</p>
+              <p>{language === "ko" ? "사업자등록번호: 494-36-01450" : "Business Registration: 494-36-01450"}</p>
+              <p>
+                {language === "ko"
+                  ? "사업장 주소: 경기도 안산시 상록구 초당5길 16, 202호"
+                  : "Address: 202, 16 Chodang 5-gil, Sangnok-gu, Ansan-si, Gyeonggi-do, Korea"}
+              </p>
             </div>
           </div>
+          <a href="/개인정보처리방침.pdf" download className="link-sweep pb-0.5 text-sm text-mist hover:text-paper">
+            {t.privacyPolicy}
+          </a>
         </div>
       </div>
 
-      {/* Scroll to top button */}
+      {/* 맨 위로 — 데스크톱 전용 */}
       <motion.button
+        type="button"
         onClick={scrollToTop}
         aria-label={language === "ko" ? "맨 위로" : "Back to top"}
         aria-hidden={!showTop}
         tabIndex={showTop ? 0 : -1}
-        className={`fixed bottom-24 right-6 w-12 h-12 backdrop-blur-sm rounded-full shadow-lg hidden md:flex items-center justify-center hover:text-white hover:bg-red-600 transition-all z-40 ${
+        className={`fixed bottom-24 right-6 z-40 hidden h-12 w-12 items-center justify-center rounded-full border border-border-strong bg-surface text-paper transition-colors duration-300 hover:border-volt hover:bg-volt hover:text-ink md:flex ${
           showTop ? "" : "pointer-events-none"
-        } ${
-          theme === "dark"
-            ? "bg-gray-800/80 text-gray-400"
-            : "bg-white/80 text-gray-500 border border-gray-200"
         }`}
-        whileHover={{ scale: 1.1 }}
-        whileTap={{ scale: 0.9 }}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: showTop ? 1 : 0 }}
-        transition={{ duration: 0.2 }}
+        initial={false}
+        animate={{ opacity: showTop ? 1 : 0, y: showTop ? 0 : 12 }}
+        transition={{ duration: 0.3 }}
       >
-        <ArrowUp weight="bold" className="w-5 h-5" />
+        <ArrowUp size={20} weight="bold" />
       </motion.button>
     </footer>
   );

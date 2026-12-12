@@ -1,17 +1,13 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
-import { motion, useInView } from "framer-motion";
-import { gsap } from "@/lib/gsap";
 import {
   RbdValueStability,
   RbdValueScalability,
   RbdValueCollaboration,
 } from "@/components/icons/rbd-icons";
-import { useTheme } from "@/context/ThemeContext";
 import { useLanguage } from "@/context/LanguageContext";
 import SectionHeader from "@/components/ui/SectionHeader";
-import IconTile from "@/components/ui/IconTile";
+import { Reveal, trackSpotlight } from "@/components/ui/motion";
 
 
 
@@ -96,158 +92,63 @@ const content = {
 };
 
 export default function About() {
-  const ref = useRef<HTMLDivElement>(null);
-  const valuesGridRef = useRef<HTMLDivElement>(null);
-  const isInView = useInView(ref, { once: true, margin: "-100px" });
-  const { theme } = useTheme();
   const { language } = useLanguage();
-
   const t = content[language];
   const values = valuesData[language];
 
-  useLayoutEffect(() => {
-    const mm = gsap.matchMedia();
-
-    mm.add("(min-width: 768px) and (prefers-reduced-motion: no-preference)", () => {
-      const grid = valuesGridRef.current;
-      if (!grid) return;
-
-      const ctx = gsap.context(() => {
-        gsap.utils
-          .toArray<HTMLElement>(".value-card")
-          .forEach((card) => {
-            gsap.fromTo(
-              card,
-              { opacity: 0, y: 80, rotationX: 8, scale: 0.96 },
-              {
-                opacity: 1,
-                y: 0,
-                rotationX: 0,
-                scale: 1,
-                ease: "power3.out",
-                scrollTrigger: {
-                  trigger: card,
-                  start: "top 85%",
-                  end: "top 55%",
-                  scrub: 0.8,
-                },
-              }
-            );
-          });
-      }, grid);
-
-      return () => ctx.revert();
-    });
-
-    return () => mm.revert();
-  }, [language]);
-
   return (
-    <section
-      id="about"
-      className={`relative py-32 overflow-hidden ${
-        theme === "dark" ? "bg-black" : "bg-gray-50"
-      }`}
-    >
-      {/* Ambient liquid-glass refraction source */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div
-          className={`glass-ambient animate-drift top-[5%] left-[10%] w-[520px] h-[520px] ${
-            theme === "dark" ? "bg-red-600" : "bg-red-300"
-          }`}
+    <section id="about" className="relative py-32">
+      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <SectionHeader
+          index="05"
+          eyebrow={t.subtitle}
+          title={t.title}
+          highlight={t.titleHighlight}
+          description={t.description}
+          split
         />
-      </div>
 
-      <div
-        ref={ref}
-        className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"
-      >
-        {/* Section header */}
-        <motion.div
-          initial={{ opacity: 0, y: 50 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.8 }}
-          className="text-center mb-20"
-        >
-          <SectionHeader
-            eyebrow={t.subtitle}
-            title={t.title}
-            highlight={t.titleHighlight}
-            description={t.description}
-          />
-        </motion.div>
-
-        {/* Values grid */}
-        <div
-          ref={valuesGridRef}
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-32"
-          style={{ perspective: "1200px" }}
-        >
-          {values.map((value) => (
-            <div
-              key={value.title}
-              className="value-card glass-panel group relative p-8 rounded-3xl overflow-hidden"
-            >
-              <div className="absolute -top-16 -right-16 w-40 h-40 rounded-full bg-[radial-gradient(closest-side,rgba(239,68,68,0.5),transparent)] opacity-0 group-hover:opacity-60 transition-opacity duration-700 pointer-events-none" />
-
-              <div className="relative">
-                <IconTile className="mb-6">
-                  <value.icon className="w-8 h-8" />
-                </IconTile>
-                <h3
-                  className={`text-xl font-bold mb-3 ${
-                    theme === "dark" ? "text-white" : "text-gray-900"
-                  }`}
-                >
+        <div className="mt-16 grid gap-4 md:grid-cols-3">
+          {values.map((value, index) => (
+            <Reveal key={value.title} delay={index * 0.08} className="h-full">
+              <div
+                onPointerMove={trackSpotlight}
+                className="spotlight group relative h-full overflow-hidden rounded-b-3xl border-t-2 border-volt bg-surface p-8 sm:p-10"
+              >
+                <div className="relative z-[2] flex items-start justify-between">
+                  <span className="text-outline text-outline-fill font-display text-7xl font-bold leading-none tracking-[-0.05em] text-volt">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <value.icon className="h-9 w-9 text-mist" aria-hidden />
+                </div>
+                <h3 className="relative z-[2] mt-8 font-display text-[22px] font-bold tracking-[-0.02em] text-paper">
                   {value.title}
                 </h3>
-                <p
-                  className={`leading-relaxed ${
-                    theme === "dark" ? "text-gray-300" : "text-gray-700"
-                  }`}
-                >
-                  {value.description}
-                </p>
+                <p className="relative z-[2] mt-3 text-[15px] leading-[1.75] text-mist">{value.description}</p>
               </div>
-            </div>
+            </Reveal>
           ))}
         </div>
 
-        {/* Tech stack */}
-        <motion.div
-          initial={{ opacity: 0, y: 50 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.8, delay: 0.6 }}
-          className="text-center"
-        >
-          <span className="text-red-500 text-sm tracking-widest uppercase font-medium">
-            {t.techSubtitle}
-          </span>
-          <h3
-            className={`mt-4 text-2xl sm:text-3xl font-bold mb-10 ${
-              theme === "dark" ? "text-white" : "text-gray-900"
-            }`}
-          >
-            {t.techTitle}
-          </h3>
-
-          <div className="flex flex-wrap justify-center gap-3">
-            {techStack.map((tech, index) => (
-              <motion.div
-                key={tech.name}
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={isInView ? { opacity: 1, scale: 1 } : {}}
-                transition={{ delay: 0.8 + index * 0.05 }}
-                whileHover={{ scale: 1.08, y: -4 }}
-                className={`glass-panel px-6 py-3 rounded-full cursor-default ${
-                  theme === "dark" ? "text-gray-200" : "text-gray-800"
-                }`}
-              >
-                {tech.name}
-              </motion.div>
-            ))}
+        {/* 기술 스택 — 포트폴리오에서 실제로 쓴 것만 */}
+        <Reveal className="mt-16">
+          <div className="flex flex-col gap-6 border-t border-border pt-10 lg:flex-row lg:items-center lg:gap-12">
+            <span className="eyebrow shrink-0">{t.techSubtitle}</span>
+            <ul className="flex flex-wrap gap-2">
+              {techStack.map((tech) => (
+                <li
+                  key={tech.name}
+                  className="group flex items-center gap-2 rounded-full border border-border-strong px-4 py-2 text-sm text-[#c9cdd8] transition-colors duration-300 hover:border-volt hover:text-paper"
+                >
+                  {tech.name}
+                  <span className="font-mono text-[11px] text-text-muted transition-colors group-hover:text-volt">
+                    {tech.category}
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
-        </motion.div>
+        </Reveal>
       </div>
     </section>
   );

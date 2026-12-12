@@ -5,6 +5,7 @@ type EventParams = Record<string, string | number | boolean | undefined>;
 declare global {
   interface Window {
     gtag?: (...args: unknown[]) => void;
+    rbdOperatorTest?: boolean;
     dataLayer?: unknown[];
   }
 }
@@ -18,5 +19,7 @@ declare global {
  */
 export function trackEvent(name: string, params: EventParams = {}) {
   if (typeof window === "undefined" || !window.gtag) return;
-  window.gtag("event", name, params);
+  // Keep operator actions out of production click and lead counts.
+  const eventName = window.rbdOperatorTest ? "operator_" + name : name;
+  window.gtag("event", eventName, params);
 }

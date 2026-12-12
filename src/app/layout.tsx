@@ -195,12 +195,21 @@ export default function RootLayout({
 function gtag(){window.dataLayer.push(arguments);}
 gtag('js', new Date());
 var gaOptions = {send_page_view: false};
+var testFlag = new URLSearchParams(location.search).get('rbd_test');
+var isOperator = testFlag === '1';
 try {
-  if (localStorage.getItem('rbd_ga_operator') === '1') {
-    gaOptions.traffic_type = 'rbd_operator';
-    gaOptions.debug_mode = true;
-  }
+  if (testFlag === '1') sessionStorage.setItem('rbd_ga_operator', '1');
+  if (testFlag === '0') sessionStorage.removeItem('rbd_ga_operator');
+  isOperator = isOperator || sessionStorage.getItem('rbd_ga_operator') === '1';
 } catch {}
+try {
+  isOperator = isOperator || localStorage.getItem('rbd_ga_operator') === '1';
+} catch {}
+if (isOperator) {
+  gaOptions.traffic_type = 'rbd_operator';
+  gaOptions.debug_mode = true;
+  window.rbdOperatorTest = true;
+}
 gtag('config', '${GA_MEASUREMENT_ID}', gaOptions);
 gtag('event', 'page_view', {page_location: window.location.href, page_referrer: document.referrer, send_to: '${GA_MEASUREMENT_ID}'});`,
           }}

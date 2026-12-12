@@ -147,7 +147,7 @@ export default function PortfolioIndex() {
                 <div className="min-w-0 flex-1">
                   <span
                     className={`inline-block mb-1.5 text-[11px] font-medium tracking-wide ${
-                      dark ? "text-gray-500" : "text-gray-400"
+                      dark ? "text-gray-400" : "text-gray-600"
                     }`}
                   >
                     {c.industry}

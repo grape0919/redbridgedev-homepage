@@ -12,7 +12,6 @@ export default function LanguageToggle() {
       type="button"
       onClick={() => setLanguage(language === "ko" ? "en" : "ko")}
       className="relative flex h-9 items-center rounded-full border border-border-strong p-0.5 font-mono text-xs"
-      aria-label={language === "ko" ? "Switch to English" : "한국어로 보기"}
     >
       {(["ko", "en"] as const).map((lang) => (
         <span
@@ -31,6 +30,8 @@ export default function LanguageToggle() {
           {lang.toUpperCase()}
         </span>
       ))}
+      {/* 접근성 이름 = 보이는 글자(KO EN) + 설명 — 보이는 이름과 읽히는 이름이 달랐다 (2026-12-12 검토) */}
+      <span className="sr-only">{language === "ko" ? " — Switch to English" : " — 한국어로 보기"}</span>
     </button>
   );
 }

@@ -118,7 +118,6 @@ export default function Footer() {
                 if (document.getElementById("hero")) scrollToTop();
                 else window.location.assign("/");
               }}
-              aria-label="RED BRIDGE DEV"
               className="inline-block"
             >
               <BrandLockup label="RED BRIDGE DEV" />

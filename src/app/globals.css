@@ -1,5 +1,16 @@
 @import "tailwindcss";
 
+/* 스크롤하는 동안에는 호버 장식만 끈다 (ScrollHoverGuard가 <html data-scrolling>을 잠깐 붙인다).
+   예전에는 본문 섹션에 pointer-events:none을 걸어, 스크롤 직후 150ms 동안 링크·버튼 클릭까지 막혔다 (2026-12-12 검토).
+   Tailwind의 hover: 변형을 "스크롤 중이 아닐 때의 hover"로 바꾼다 — 기본값처럼 호버가 되는 기기에서만. */
+@custom-variant hover {
+  @media (hover: hover) {
+    &:hover:where(html:not([data-scrolling]) *) {
+      @slot;
+    }
+  }
+}
+
 /* ===== 브랜드 "Signal" — 모노 + 홀로그램 (2026-12-12) =====
    잉크 블랙 바탕에 흰 글자. 일반적인 "포인트 컬러"는 두지 않는다 (소유자: 흔한 색 말고 트렌디하게, 필요 없으면 모노).
    - Volt  #F2F3F7 : 이름은 그대로지만 이제 흰색. 주 버튼·반전 카드(흰 바탕 + 잉크 글자)·작은 신호 점에 쓴다.
@@ -58,11 +69,13 @@
   --color-red-200: #cdd3e1;
   --color-red-300: #aab3c9;
   --color-red-400: #8892ad;
-  --color-red-500: #737d99;
+  --color-red-500: #7f89a6; /* 2026-12-12: #737d99는 어두운 바탕에서 4.32:1 — 작은 글자 기준(4.5:1) 미달 */
   --color-red-600: #535c76;
   --color-red-700: #434b62;
   --color-red-800: #343a4d;
   --color-red-900: #252a39;
+  /* 하위 페이지의 작은 회색 글자(gray-500, 기본 #6a7282)가 어두운 카드 위에서 4.1:1이었다 → 4.6:1 이상 */
+  --color-gray-500: #7c8494;
   --color-red-950: #161925;
 }
 
@@ -140,7 +153,7 @@ body {
   z-index: 3;
 }
 
-.glass-panel:hover {
+:where(html:not([data-scrolling])) .glass-panel:hover {
   transform: translateY(-6px);
   border-color: color-mix(in srgb, var(--volt) 50%, transparent);
   background-color: var(--surface-hover);
@@ -158,7 +171,7 @@ body {
   transition: opacity 0.4s var(--ease-signal);
   z-index: 1;
 }
-.spotlight:hover::before {
+:where(html:not([data-scrolling])) .spotlight:hover::before {
   opacity: 1;
 }
 
@@ -210,7 +223,7 @@ body {
     box-shadow 0.25s var(--ease-signal),
     background-color 0.25s;
 }
-.btn-primary:hover {
+:where(html:not([data-scrolling])) .btn-primary:hover {
   transform: translateY(-2px);
   background: var(--volt-soft);
   box-shadow: 0 12px 32px -12px color-mix(in srgb, var(--volt) 70%, transparent);
@@ -234,7 +247,7 @@ body {
     color 0.25s,
     border-color 0.25s;
 }
-.btn-secondary:hover {
+:where(html:not([data-scrolling])) .btn-secondary:hover {
   transform: translateY(-2px);
   background: var(--foreground);
   border-color: var(--foreground);
@@ -246,7 +259,7 @@ body {
   background: linear-gradient(var(--volt), var(--volt)) 0 100% / 0 1px no-repeat;
   transition: background-size 0.35s var(--ease-signal), color 0.25s;
 }
-.link-sweep:hover {
+:where(html:not([data-scrolling])) .link-sweep:hover {
   background-size: 100% 1px;
 }
 
@@ -254,7 +267,7 @@ body {
 .arrow-nudge {
   transition: transform 0.3s var(--ease-signal), color 0.3s;
 }
-.group:hover .arrow-nudge {
+:where(html:not([data-scrolling])) .group:hover .arrow-nudge {
   transform: translate(4px, -4px);
   color: var(--volt);
 }
@@ -274,11 +287,48 @@ body {
   -webkit-text-stroke: 1px currentColor;
   transition: -webkit-text-fill-color 0.5s var(--ease-signal);
 }
-.group:hover .text-outline-fill {
+:where(html:not([data-scrolling])) .group:hover .text-outline-fill {
   -webkit-text-fill-color: currentColor;
 }
 
 /* ===== 모션 ===== */
+
+/* 첫 화면 등장(히어로·상단바) — CSS 애니메이션이라 JS가 오기 전에도, 꺼져 있어도 끝 상태(보이는 상태)에 도달한다.
+   framer의 initial로 하면 서버 HTML이 투명한 상태로 나가 JS 전에는 첫 화면이 비었다 (2026-12-12 검토).
+   from만 적어 끝 상태는 요소 원래 스타일이다. 지연은 style의 animation-delay로 준다. */
+@keyframes rb-enter-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rb-enter-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0);
+  }
+}
+@keyframes rb-enter-line {
+  from {
+    transform: translate3d(0, 110%, 0);
+  }
+}
+@keyframes rb-enter-down {
+  from {
+    transform: translate3d(0, -80px, 0);
+  }
+}
+.enter-fade {
+  animation: rb-enter-fade 1s var(--ease-signal) both;
+}
+.enter-up {
+  animation: rb-enter-up 0.9s var(--ease-signal) both;
+}
+.enter-line {
+  animation: rb-enter-line 1s var(--ease-signal) both;
+}
+.enter-down {
+  animation: rb-enter-down 0.7s var(--ease-signal) both;
+}
 
 /* 모핑 오브: 큰 채움 블롭은 transform(회전·크기)만 움직여 합성 단계에서 끝낸다.
    border-radius 모핑은 1px 외곽선에만 쓴다 (다시 그릴 면적이 작다). */
@@ -472,7 +522,11 @@ body {
   .signal-travel,
   .scroll-line,
   .text-holo,
-  .core-intro {
+  .core-intro,
+  .enter-fade,
+  .enter-up,
+  .enter-line,
+  .enter-down {
     animation: none !important;
   }
 }
@@ -488,10 +542,10 @@ li {
   text-wrap: pretty;
 }
 
-/* 스크롤 중 호버 차단 (ScrollHoverGuard) — 지나가는 카드·링크의 호버 전환이 스크롤 프레임을 깎았다.
-   본문 섹션·푸터만 막고 고정 요소(내비·휴대폰 메뉴)는 그대로 둔다. */
-[data-scrolling] main > section,
-[data-scrolling] main > div:not(.fixed),
-[data-scrolling] footer {
-  pointer-events: none;
+/* 스크롤 중 호버 장식 끄기는 파일 맨 위 @custom-variant hover와 :where(html:not([data-scrolling])) 규칙이 맡는다.
+   클릭·입력은 막지 않는다. */
+
+/* scrollToSection이 초점을 옮긴 섹션 — 초점 위치만 옮기는 용도라 테두리는 그리지 않는다 */
+main > section[tabindex="-1"]:focus {
+  outline: none;
 }

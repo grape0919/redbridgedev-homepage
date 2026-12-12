@@ -1,12 +1,30 @@
 "use client";
 
-import { useRef, type ReactNode } from "react";
+import { useRef, useSyncExternalStore, type ReactNode } from "react";
 import { motion, useScroll, useTransform, type MotionValue } from "framer-motion";
 
 /* Signal 모션 토큰 — 페이드 인 업 36px · 900ms · 요소마다 80ms 간격 */
 export const EASE_SIGNAL = [0.2, 0.8, 0.2, 1] as const;
 
-/* 화면에 들어올 때 아래에서 올라오며 나타난다 (IntersectionObserver 한 번 — 스크롤마다 계산하지 않는다) */
+/* 동작 줄이기 설정. 서버와 hydration 중에는 false로 서버와 똑같이 그려 HTML 구조가 어긋나지 않게 하고,
+   직후 실제 값으로 다시 그린다. framer의 useReducedMotion을 렌더 분기에 쓰면 설정한 방문자에게
+   첫 렌더가 서버와 달라져 React #418이 났다 (포트폴리오 일러스트, 2026-12-12 검토). */
+const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
+function subscribeReduced(onChange: () => void) {
+  const mq = window.matchMedia(REDUCED_QUERY);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
+export function useReducedMotionSafe() {
+  return useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(REDUCED_QUERY).matches,
+    () => false,
+  );
+}
+
+/* 화면에 들어올 때 아래에서 올라오며 나타난다 (IntersectionObserver 한 번 — 스크롤마다 계산하지 않는다).
+   data-reveal: JS가 꺼져 있으면 layout의 <noscript> 스타일이 처음부터 보이게 한다 — 서버 HTML의 시작값이 투명이다. */
 export function Reveal({
   children,
   delay = 0,
@@ -23,6 +41,7 @@ export function Reveal({
   const Comp = as === "li" ? motion.li : as === "span" ? motion.span : motion.div;
   return (
     <Comp
+      data-reveal=""
       className={className}
       initial={{ opacity: 0, y }}
       whileInView={{ opacity: 1, y: 0 }}

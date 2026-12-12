@@ -17,6 +17,7 @@ export function FadeIn({ children, className = "" }: { children: ReactNode; clas
   return (
     <motion.div
       ref={ref}
+      data-reveal=""
       initial={{ opacity: 0, y: 40 }}
       animate={isInView ? { opacity: 1, y: 0 } : {}}
       transition={{ duration: 0.7 }}
@@ -366,16 +367,17 @@ export function PortfolioShell({ children, backHref = "/", navLinks }: ShellProp
           <div className="flex items-center gap-2">
           <button
             onClick={() => setLanguage(language === "ko" ? "en" : "ko")}
-            aria-label={language === "ko" ? "Switch to English" : "한국어로 전환"}
             className={`h-10 px-3 rounded-lg flex items-center gap-1 text-sm font-medium transition-colors ${
               dark
                 ? "bg-gray-900 text-gray-400 hover:text-white"
                 : "bg-gray-100 text-gray-500 hover:text-gray-900"
             }`}
           >
-            <span className={language === "ko" ? "text-red-500 font-bold" : ""}>KO</span>
-            <span className="opacity-40">/</span>
-            <span className={language === "en" ? "text-red-500 font-bold" : ""}>EN</span>
+            {/* 선택된 언어는 흰색 굵게 — 예전 red-500(스틸 #737d99)은 4.32:1로 기준(4.5:1) 미달이었다 */}
+            <span className={language === "ko" ? (dark ? "text-white font-bold" : "text-gray-900 font-bold") : ""}>KO</span>
+            <span className="opacity-40" aria-hidden>/</span>
+            <span className={language === "en" ? (dark ? "text-white font-bold" : "text-gray-900 font-bold") : ""}>EN</span>
+            <span className="sr-only">{language === "ko" ? " — Switch to English" : " — 한국어로 전환"}</span>
           </button>
           <button
             onClick={toggleTheme}

@@ -104,12 +104,20 @@ const content = {
       },
     },
     submit: {
-      idle: "문의 보내기",
-      loading: "전송 중...",
-      success: "채팅창에서 전송 버튼을 눌러주세요",
-      error: "오류 발생. 다시 시도해주세요.",
-      sentHint: "작성하신 내용이 실시간 채팅창에 입력되었습니다. 전송 버튼만 누르면 접수됩니다.",
-      emailInstead: "채팅창이 열리지 않나요? 이메일로 보내기",
+      idle: "채팅에서 확인 후 보내기",
+      preHint: "버튼을 누르면 작성한 내용이 실시간 채팅 입력창에 채워집니다. 채팅에서 전송을 한 번 더 눌러야 접수됩니다.",
+      loading: "채팅 연결 중...",
+      opened: "채팅창에서 전송을 눌러 주세요",
+      sentHint: "작성하신 내용을 채팅 입력창에 채웠습니다. 채팅창에서 전송을 눌러야 접수됩니다.",
+      emailInstead: "채팅 대신 이메일로 보내기",
+      reopen: "채팅 다시 열기",
+      failedTitle: "채팅창을 열지 못했습니다",
+      failedHint: "작성하신 내용은 그대로 있습니다. 아래 방법 중 하나로 보내 주세요.",
+      copy: "문의 내용 복사",
+      copied: "복사했습니다. 이메일이나 메신저에 붙여 넣어 주세요.",
+      copyFailed: "복사하지 못했습니다. 이메일로 보내기를 이용해 주세요.",
+      email: "이메일로 보내기",
+      quickFailed: "채팅을 열지 못했습니다. 이메일이나 전화로 연락해 주세요.",
       consent: "문의를 보내면 상담 목적의 개인정보(이름·이메일·회사명) 수집·이용에 동의하는 것으로 봅니다.",
       consentLink: "개인정보처리방침",
       editAgain: "내용 수정하기",
@@ -160,21 +168,30 @@ const content = {
         other: "Other / Not sure yet",
       },
       budgets: {
-        under1000: "Under $10K",
-        "1000-3000": "$10K - $30K",
-        "3000-5000": "$30K - $50K",
-        "5000-1억": "$50K - $100K",
-        over1억: "Over $100K",
+        // 원화 금액 그대로 — 언어를 바꿔도 고른 금액과 통화가 같아야 한다 (예전엔 1,000만원이 $10K로 바뀌었다)
+        under1000: "Under KRW 10M",
+        "1000-3000": "KRW 10M - 30M",
+        "3000-5000": "KRW 30M - 50M",
+        "5000-1억": "KRW 50M - 100M",
+        over1억: "Over KRW 100M",
         미정: "TBD",
       },
     },
     submit: {
-      idle: "Send Inquiry",
-      loading: "Sending...",
-      success: "Press send in the chat window",
-      error: "Error occurred. Please try again.",
-      sentHint: "Your inquiry has been filled into the live chat. Just press send to submit it.",
-      emailInstead: "Chat didn't open? Send by email instead",
+      idle: "Review and send in chat",
+      preHint: "Your inquiry will be filled into the live chat input. Press send in the chat to submit it.",
+      loading: "Connecting to chat...",
+      opened: "Press send in the chat window",
+      sentHint: "Your inquiry is in the chat input. It is submitted once you press send in the chat.",
+      emailInstead: "Send by email instead",
+      reopen: "Reopen chat",
+      failedTitle: "The chat could not be opened",
+      failedHint: "Your inquiry is still here. Please send it another way.",
+      copy: "Copy inquiry",
+      copied: "Copied. Paste it into an email or message.",
+      copyFailed: "Could not copy. Please use Send by email.",
+      email: "Send by email",
+      quickFailed: "The chat could not be opened. Please email or call us.",
       consent: "By sending an inquiry you agree to the collection and use of your name, email, and company for consultation purposes.",
       consentLink: "Privacy Policy",
       editAgain: "Edit inquiry",
@@ -194,7 +211,8 @@ const content = {
   },
 };
 
-type FormStatus = "idle" | "loading" | "success" | "error";
+// opened: 채팅 입력창에 채워 열었다(아직 접수 아님) · failed: 채팅을 열지 못했다 — 입력값은 그대로 두고 대체 경로를 보여 준다
+type FormStatus = "idle" | "loading" | "opened" | "failed";
 
 export default function Contact() {
   const { language } = useLanguage();
@@ -212,6 +230,8 @@ export default function Contact() {
     message: "",
   });
   const [formStatus, setFormStatus] = useState<FormStatus>("idle");
+  const [copyState, setCopyState] = useState<"idle" | "done" | "fail">("idle");
+  const [quickChat, setQuickChat] = useState<"idle" | "loading" | "failed">("idle");
 
   const handleInputChange = (
     e: React.ChangeEvent<
@@ -258,16 +278,35 @@ export default function Contact() {
     return { text: lines.join("\n"), projectTypeLabel, budgetLabel };
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  // 리드(generate_lead)는 여기서 기록하지 않는다 — 방문자가 채팅에서 전송해 상담이 만들어질 때 ChannelTalk가 기록한다
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const { text, projectTypeLabel, budgetLabel } = buildInquiry();
-    openChannelTalkWithMessage(text);
-    trackEvent("generate_lead", {
-      method: "channel_talk",
+    if (formStatus === "failed") trackEvent("contact_fallback", { method: "retry", location: "contact_form" });
+    setFormStatus("loading");
+    setCopyState("idle");
+    const ok = await openChannelTalkWithMessage(text, {
+      location: "contact_form",
       project_type: projectTypeLabel,
       budget: budgetLabel,
     });
-    setFormStatus("success");
+    setFormStatus(ok ? "opened" : "failed");
+  };
+
+  const copyInquiry = async () => {
+    trackEvent("contact_fallback", { method: "copy", location: "contact_form" });
+    try {
+      await navigator.clipboard.writeText(buildInquiry().text);
+      setCopyState("done");
+    } catch {
+      setCopyState("fail");
+    }
+  };
+
+  const openQuickChat = async () => {
+    setQuickChat("loading");
+    const ok = await openChannelTalk({ location: "contact_quick" });
+    setQuickChat(ok ? "idle" : "failed");
   };
 
   const mailtoHref = () => {
@@ -326,15 +365,30 @@ export default function Contact() {
 
             <button
               type="button"
-              onClick={() => {
-                trackEvent("chat_open", { location: "contact_quick" });
-                openChannelTalk();
-              }}
+              onClick={openQuickChat}
+              disabled={quickChat === "loading"}
+              aria-busy={quickChat === "loading"}
               className="btn-primary w-full py-4 text-base"
             >
-              <ChatCircle weight="bold" className="h-5 w-5" aria-hidden />
+              {quickChat === "loading" ? (
+                <CircleNotch weight="bold" className="h-5 w-5 animate-spin" aria-hidden />
+              ) : (
+                <ChatCircle weight="bold" className="h-5 w-5" aria-hidden />
+              )}
               {t.chatButton}
             </button>
+            {quickChat === "failed" && (
+              <p role="alert" className="-mt-5 text-sm text-[#c9cdd8]">
+                {t.submit.quickFailed}{" "}
+                <a
+                  href="mailto:contact@redbridgedev.ai.kr"
+                  onClick={() => trackEvent("contact_fallback", { method: "email", location: "contact_quick" })}
+                  className="text-volt underline underline-offset-2"
+                >
+                  contact@redbridgedev.ai.kr
+                </a>
+              </p>
+            )}
 
             <div className="rounded-3xl border border-border bg-surface p-6">
               <p className="eyebrow">{t.businessHours}</p>
@@ -479,13 +533,11 @@ export default function Contact() {
 
               <button
                 type="submit"
-                disabled={formStatus === "loading" || formStatus === "success"}
+                disabled={formStatus === "loading" || formStatus === "opened"}
                 aria-live="polite"
                 className={`group flex min-h-14 w-full items-center justify-center gap-2 rounded-full font-semibold transition-[transform,background-color,box-shadow] duration-300 ${
-                  formStatus === "success"
+                  formStatus === "opened"
                     ? "bg-surface-hover text-volt ring-1 ring-volt"
-                    : formStatus === "error"
-                    ? "bg-red-600 text-white"
                     : "bg-volt text-ink hover:-translate-y-0.5 hover:shadow-[0_12px_32px_-12px_color-mix(in_srgb,var(--volt)_70%,transparent)]"
                 }`}
               >
@@ -494,31 +546,30 @@ export default function Contact() {
                     <CircleNotch weight="bold" className="h-5 w-5 animate-spin" aria-hidden />
                     {t.submit.loading}
                   </>
-                ) : formStatus === "success" ? (
+                ) : formStatus === "opened" ? (
                   <>
                     <CheckCircle weight="bold" className="h-5 w-5" aria-hidden />
-                    {t.submit.success}
-                  </>
-                ) : formStatus === "error" ? (
-                  <>
-                    <WarningCircle weight="bold" className="h-5 w-5" aria-hidden />
-                    {t.submit.error}
+                    {t.submit.opened}
                   </>
                 ) : (
                   <>
-                    {t.submit.idle}
+                    {formStatus === "failed" ? t.submit.reopen : t.submit.idle}
                     <PaperPlaneTilt weight="fill" className="h-5 w-5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-1" aria-hidden />
                   </>
                 )}
               </button>
 
-              {formStatus === "success" && (
+              {(formStatus === "idle" || formStatus === "loading") && (
+                <p className="text-sm leading-relaxed text-text-muted">{t.submit.preHint}</p>
+              )}
+
+              {formStatus === "opened" && (
                 <div role="status" className="text-sm leading-relaxed text-[#c9cdd8]">
                   <p>{t.submit.sentHint}</p>
                   <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
                     <a
                       href={mailtoHref()}
-                      onClick={() => trackEvent("generate_lead", { method: "email" })}
+                      onClick={() => trackEvent("contact_fallback", { method: "email", location: "contact_form" })}
                       className="text-volt underline underline-offset-2 hover:text-volt-soft"
                     >
                       {t.submit.emailInstead}
@@ -531,6 +582,33 @@ export default function Contact() {
                       {t.submit.editAgain}
                     </button>
                   </p>
+                </div>
+              )}
+
+              {formStatus === "failed" && (
+                <div role="alert" className="rounded-2xl border border-border-strong p-4 text-sm leading-relaxed text-[#c9cdd8]">
+                  <p className="flex items-center gap-2 font-semibold text-paper">
+                    <WarningCircle weight="bold" className="h-5 w-5 shrink-0" aria-hidden />
+                    {t.submit.failedTitle}
+                  </p>
+                  <p className="mt-1">{t.submit.failedHint}</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button type="button" onClick={copyInquiry} className="btn-secondary px-4 py-2 text-sm">
+                      {t.submit.copy}
+                    </button>
+                    <a
+                      href={mailtoHref()}
+                      onClick={() => trackEvent("contact_fallback", { method: "email", location: "contact_form" })}
+                      className="btn-secondary px-4 py-2 text-sm"
+                    >
+                      {t.submit.email}
+                    </a>
+                  </div>
+                  {copyState !== "idle" && (
+                    <p role="status" className="mt-2 text-text-muted">
+                      {copyState === "done" ? t.submit.copied : t.submit.copyFailed}
+                    </p>
+                  )}
                 </div>
               )}
 

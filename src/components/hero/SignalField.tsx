@@ -10,9 +10,10 @@ import { createRibbon } from "./ribbon";
    2) 앞: 대각선으로 놓인 홀로그램 "꼬인 리본"(ribbon.ts, WebGL). 보는 각도에 따라 색이 흐른다.
       WebGL을 못 쓰면 리본 없이 입자만 보인다.
    - 색: 입자는 --ion, 리본은 --holo-a~e 를 읽는다 (팔레트 = CSS 변수).
-   - 히어로가 화면 밖이거나 탭이 숨겨지면 멈춘다. 30fps(휴대폰 24, 저성능 모드 20). 모션 최소화면 한 장만 그린다.
+   - 히어로가 화면 밖이거나 탭이 숨겨지면 멈춘다. 데스크톱은 화면 주사율 그대로, 휴대폰·저성능 모드는 30fps.
+     프레임이 밀리면 리본 해상도를 자동으로 낮춘다(동적 해상도). 모션 최소화면 한 장만 그린다.
    - 마우스(소유자 요청: "마우스를 따라 같이 움직이면"): 입자는 깊이별로, 리본은 커서 쪽으로 따라와 기울고,
-     마우스를 빨리 움직이면 꼬임이 더 감겼다가 천천히 풀린다. 스크롤: 가까운 입자일수록 빨리 올라가고 리본은 내려가며 옅어진다. */
+     마우스를 빨리 움직이면 꼬임이 더 감겼다가 천천히 풀린다. 스크롤: 가까운 입자일수록 빨리 올라가고, 리본은 페이지와 같이 올라가며 옅어진다(따라오지 않게). */
 
 type Mote = { x: number; y: number; r: number; a: number; d: number; ph: number; sp: number; amp: number };
 
@@ -80,9 +81,11 @@ export default function SignalField() {
     let mobile = false;
     let motes: Mote[] = [];
     let coreSize = 0;
-    // 리본은 픽셀마다 레이마칭하므로 해상도를 아낀다 — 저성능 모드 0.75배, 그 외 최대 1.25배
-    const coreDpr = () =>
-      document.documentElement.dataset.perf === "low" ? 0.75 : Math.min(window.devicePixelRatio || 1, 1.25);
+    // 리본은 픽셀마다 레이마칭하므로 해상도를 아낀다 — 저성능 모드 0.75배, 그 외 최대 1.25배.
+    // 여기에 동적 해상도(resScale)를 곱한다: 프레임이 밀리면 리본 해상도를 한 단계씩 낮춘다.
+    let resScale = 1;
+    const isLow = () => document.documentElement.dataset.perf === "low";
+    const coreDpr = () => (isLow() ? 0.75 : Math.min(window.devicePixelRatio || 1, 1.25)) * resScale;
 
     const build = () => {
       W = root.clientWidth;
@@ -131,11 +134,13 @@ export default function SignalField() {
     let pmx = 0;
     let kick = 0;
 
-    const frame = (t: number) => {
+    // dt(초)를 받아 시간 기준으로 부드럽게 따라간다 — 프레임 간격이 흔들려도 움직임 속도가 같다
+    const frame = (t: number, dt: number) => {
       const sy = window.scrollY;
-      mx += (tx - mx) * 0.08;
-      my += (ty - my) * 0.08;
-      kick = Math.max(-1.2, Math.min(1.2, (kick + (mx - pmx) * 4) * 0.93));
+      const follow = 1 - Math.exp(-dt * 5);
+      mx += (tx - mx) * follow;
+      my += (ty - my) * follow;
+      kick = Math.max(-1.2, Math.min(1.2, (kick + (mx - pmx) * 4) * Math.exp(-dt * 2.2)));
       pmx = mx;
       drawBg(t, sy);
       if (ribbon) {
@@ -149,19 +154,20 @@ export default function SignalField() {
         });
       }
       const p = Math.min(Math.max(sy / (H || 1), 0), 1);
-      // 제자리 주변을 천천히 맴돌고(리사주 궤도), 커서 쪽으로 따라온다
+      // 제자리 주변을 천천히 맴돌고(리사주 궤도), 커서 쪽으로 따라온다.
+      // 스크롤 패럴랙스는 넣지 않는다 — 리본이 늦게 올라가면 스크롤을 따라오는 것처럼 보여 어색하다(소유자 피드백). 페이지와 같이 올라가며 옅어지기만 한다.
       const ox = Math.sin(t * 0.5) * W * 0.02 + mx * W * 0.12;
-      const oy = Math.cos(t * 0.37) * H * 0.02 + my * H * 0.1 + sy * 0.3;
+      const oy = Math.cos(t * 0.37) * H * 0.02 + my * H * 0.1;
       core.style.transform = `translate3d(${ox.toFixed(1)}px, ${oy.toFixed(1)}px, 0) scale(${(1 - p * 0.12).toFixed(4)})`;
-      core.style.opacity = String((mobile ? 0.5 : 1) * (1 - p * 0.6)); // 휴대폰은 글 뒤에 깔리므로 조금 옅게
+      core.style.opacity = String((mobile ? 0.5 : 1) * (1 - p * 0.8)); // 휴대폰은 글 뒤에 깔리므로 조금 옅게
     };
 
     build();
     if (reduced) {
-      frame(8);
+      frame(8, 0);
       const ro = new ResizeObserver(() => {
         build();
-        frame(8);
+        frame(8, 0);
       });
       ro.observe(root);
       return () => {
@@ -176,15 +182,34 @@ export default function SignalField() {
     });
     io.observe(root);
 
+    // 프레임: 데스크톱은 화면 주사율 그대로 그린다. 예전처럼 30fps로 묶으면 커서를 따라 크게 움직이는 리본이
+    // 계단처럼 끊겨 보였다(소유자 피드백). 휴대폰과 저성능 모드만 30fps.
+    // 동적 해상도: 로딩 직후 1.5초는 빼고, 프레임 간격이 목표의 1.25배를 넘는 시간이 0.5초 쌓이면 리본 해상도를
+    // 0.82배씩(최저 0.5) 낮춘다. 다시 올리지는 않는다 — 오르내리면 더 거슬린다.
     let rafId = 0;
     let last = 0;
+    let warm = 0;
+    let slow = 0;
     const loop = (now: number) => {
       rafId = requestAnimationFrame(loop);
-      if (!visible || document.hidden) return;
-      const fps = document.documentElement.dataset.perf === "low" ? 20 : mobile ? 24 : 30;
-      if (now - last < 1000 / fps - 1) return;
+      if (!visible || document.hidden) {
+        last = 0; // 다시 보일 때 긴 공백을 한 프레임으로 치지 않는다
+        return;
+      }
+      const cap = isLow() || mobile ? 30 : 0;
+      if (cap && last && now - last < 1000 / cap - 2) return;
+      const dt = last ? Math.min(now - last, 100) : 1000 / 60;
       last = now;
-      frame(now / 1000);
+      warm += dt;
+      if (warm > 1500 && resScale > 0.5) {
+        const target = cap ? 1000 / cap : 1000 / 60;
+        slow = dt > target * 1.25 ? slow + dt : Math.max(0, slow - dt * 0.5);
+        if (slow > 500) {
+          resScale = Math.max(0.5, resScale * 0.82);
+          slow = 0;
+        }
+      }
+      frame(now / 1000, dt / 1000);
     };
     rafId = requestAnimationFrame(loop);
 

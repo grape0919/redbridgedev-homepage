@@ -81,11 +81,12 @@ export default function SignalField() {
     let mobile = false;
     let motes: Mote[] = [];
     let coreSize = 0;
-    // 리본은 픽셀마다 레이마칭하므로 해상도를 아낀다 — 저성능 모드 0.75배, 그 외 최대 1.25배.
+    // 리본 해상도: 화면 밀도를 1.5~2배 사이로 맞춘다(1배 화면도 1.5배로 그려 줄이면 윤곽이 한 번 더 부드러워진다), 저성능 모드 1배.
+    // 삼각형 모델이라 해상도를 올려도 리본이 덮는 픽셀만 칠해 부담이 작다.
     // 여기에 동적 해상도(resScale)를 곱한다: 프레임이 밀리면 리본 해상도를 한 단계씩 낮춘다.
     let resScale = 1;
     const isLow = () => document.documentElement.dataset.perf === "low";
-    const coreDpr = () => (isLow() ? 0.75 : Math.min(window.devicePixelRatio || 1, 1.25)) * resScale;
+    const coreDpr = () => (isLow() ? 1 : Math.min(Math.max(window.devicePixelRatio || 1, 1.5), 2)) * resScale;
 
     const build = () => {
       W = root.clientWidth;

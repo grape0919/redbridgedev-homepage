@@ -138,18 +138,19 @@ const content = {
   },
 };
 
-/* 진행선이 이 단계에 닿으면 점이 볼트로 차오른다 (스크롤 진행도 → 색, 리렌더 없음) */
+/* 진행선이 이 단계에 닿으면 점이 볼트로 차오른다 (스크롤 진행도 → 안쪽 원 투명도, 리렌더 없음) */
 function StepItem({ step, index, total, progress }: { step: Step; index: number; total: number; progress: MotionValue<number> }) {
   const at = index / (total - 1);
-  const fill = useTransform(progress, [Math.max(0, at - 0.04), at + 0.02], ["#07080b", "#c8ff3c"]);
+  const fill = useTransform(progress, [Math.max(0, at - 0.04), at + 0.02], [0, 1]);
   const Icon = step.icon;
   return (
     <Reveal as="li" delay={index * 0.06} className="relative pl-12 lg:pl-0">
-      <motion.span
+      <span
         aria-hidden
-        style={{ backgroundColor: fill }}
-        className="absolute left-[9px] top-1 block h-3.5 w-3.5 rounded-full border-2 border-volt lg:static"
-      />
+        className="absolute left-[9px] top-1 block h-3.5 w-3.5 rounded-full border-2 border-volt bg-ink lg:relative lg:left-0 lg:top-0"
+      >
+        <motion.span style={{ opacity: fill }} className="absolute inset-0 rounded-full bg-volt" />
+      </span>
       <div className="lg:mt-8">
         <div className="flex items-center gap-3">
           <span className="font-mono text-xs text-text-muted">{step.step}</span>

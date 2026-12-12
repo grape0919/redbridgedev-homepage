@@ -80,7 +80,7 @@ export function MorphOrb({
         style={{
           opacity: 0.85 * intensity,
           background:
-            "radial-gradient(circle at 32% 30%, rgba(200,255,60,0.95) 0%, rgba(124,108,255,0.85) 40%, rgba(124,108,255,0.2) 62%, rgba(7,8,11,0) 72%)",
+            "radial-gradient(circle at 32% 30%, color-mix(in srgb, var(--volt) 95%, transparent) 0%, color-mix(in srgb, var(--ion) 85%, transparent) 40%, color-mix(in srgb, var(--ion) 20%, transparent) 62%, transparent 72%)",
         }}
       />
       <div
@@ -88,7 +88,7 @@ export function MorphOrb({
         style={{
           opacity: 0.6 * intensity,
           background:
-            "radial-gradient(circle at 65% 65%, rgba(124,108,255,0.9) 0%, rgba(124,108,255,0.25) 45%, rgba(7,8,11,0) 70%)",
+            "radial-gradient(circle at 65% 65%, color-mix(in srgb, var(--ion) 90%, transparent) 0%, color-mix(in srgb, var(--ion) 25%, transparent) 45%, transparent 70%)",
         }}
       />
       <div className="orb-outline absolute inset-[6%] border border-volt/45" />

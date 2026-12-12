@@ -486,7 +486,7 @@ export default function Contact() {
                     ? "bg-surface-hover text-volt ring-1 ring-volt"
                     : formStatus === "error"
                     ? "bg-red-600 text-white"
-                    : "bg-volt text-ink hover:-translate-y-0.5 hover:shadow-[0_12px_32px_-12px_rgba(200,255,60,0.7)]"
+                    : "bg-volt text-ink hover:-translate-y-0.5 hover:shadow-[0_12px_32px_-12px_color-mix(in_srgb,var(--volt)_70%,transparent)]"
                 }`}
               >
                 {formStatus === "loading" ? (

@@ -3,7 +3,9 @@
 /* ===== 브랜드 "Signal" (2026-12 리브랜딩) =====
    잉크 블랙 바탕 위에 신호색 Volt 하나, 깊이를 내는 Ion 하나. 다크 전용 브랜드라 라이트 테마는 없다.
    - Volt  #C8FF3C : CTA·강조·신호(흐르는 점). 글자를 올릴 때는 잉크색 글자만 쓴다.
-   - Ion   #7C6CFF : 모핑 오브·그라데이션 끝색. 본문 강조색으로는 쓰지 않는다.
+   - Ion   #7C6CFF : 모핑 오브·히어로 지평선 빛·그라데이션 끝색. 본문 강조색으로는 쓰지 않는다.
+   팔레트는 아래 --volt / --volt-soft / --ion 세 값만 바꾸면 사이트 전체(아이콘·캔버스 포함)가 따라 바뀐다.
+   새 코드에 색 값을 직접 적지 말고 이 변수(또는 color-mix)를 쓴다.
    서브페이지(포트폴리오·가이드·AX)는 아직 red-* 클래스를 쓰므로 아래 @theme에서 red 팔레트를
    Ion 바이올렛 계열로 덮어써 옛 빨간색이 남지 않게 한다. 새로 만드는 화면은 volt/ion 토큰을 직접 쓴다. */
 :root {
@@ -133,7 +135,7 @@ body {
 
 .glass-panel:hover {
   transform: translateY(-6px);
-  border-color: rgba(200, 255, 60, 0.5);
+  border-color: color-mix(in srgb, var(--volt) 50%, transparent);
   background-color: var(--surface-hover);
 }
 
@@ -145,7 +147,7 @@ body {
   border-radius: inherit;
   pointer-events: none;
   opacity: 0;
-  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(200, 255, 60, 0.09), transparent 60%);
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--volt) 9%, transparent), transparent 60%);
   transition: opacity 0.4s var(--ease-signal);
   z-index: 1;
 }
@@ -170,7 +172,7 @@ body {
 .glass-input:focus {
   outline: none;
   border-color: var(--volt);
-  box-shadow: 0 0 0 3px rgba(200, 255, 60, 0.18);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--volt) 18%, transparent);
 }
 .glass-input option {
   background: var(--surface);
@@ -182,7 +184,7 @@ body {
   border-radius: 9999px;
   opacity: 0.22;
   pointer-events: none;
-  background: radial-gradient(closest-side, rgba(124, 108, 255, 1) 0%, rgba(124, 108, 255, 0) 100%) !important;
+  background: radial-gradient(closest-side, var(--ion) 0%, transparent 100%) !important;
 }
 
 /* ===== 버튼 2종 — 사이트 전체 공용 ===== */
@@ -204,7 +206,7 @@ body {
 .btn-primary:hover {
   transform: translateY(-2px);
   background: var(--volt-soft);
-  box-shadow: 0 12px 32px -12px rgba(200, 255, 60, 0.7);
+  box-shadow: 0 12px 32px -12px color-mix(in srgb, var(--volt) 70%, transparent);
 }
 .btn-primary:active {
   transform: translateY(0) scale(0.98);
@@ -393,12 +395,36 @@ body {
   animation: rb-scroll-line 2s var(--ease-signal) infinite;
 }
 
+/* 히어로 해돋이 빛 — 흰 중심에서 Ion 색으로 번지는 타원. 천천히 좌우로 흔들리며 숨 쉰다 (transform·opacity만) */
+.horizon-flare {
+  background: radial-gradient(
+    closest-side,
+    rgb(255 255 255 / 0.5) 0%,
+    color-mix(in srgb, var(--ion) 30%, transparent) 32%,
+    color-mix(in srgb, var(--ion) 10%, transparent) 62%,
+    transparent 100%
+  );
+  animation: rb-flare 14s ease-in-out infinite;
+}
+@keyframes rb-flare {
+  0%,
+  100% {
+    transform: translateX(-4%);
+    opacity: 0.82;
+  }
+  50% {
+    transform: translateX(4%);
+    opacity: 1;
+  }
+}
+
 /* 실측 FPS 워치독(PerfWatchdog)이 저성능을 감지하면 장식 애니메이션을 멈춘다 */
 [data-perf="low"] .orb-blob,
 [data-perf="low"] .orb-blob-2,
 [data-perf="low"] .orb-outline,
 [data-perf="low"] .orb-dashed,
-[data-perf="low"] .marquee-track {
+[data-perf="low"] .marquee-track,
+[data-perf="low"] .horizon-flare {
   animation: none;
 }
 
@@ -423,7 +449,8 @@ body {
   .signal-flow,
   .signal-ping,
   .signal-travel,
-  .scroll-line {
+  .scroll-line,
+  .horizon-flare {
     animation: none !important;
   }
 }

@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
-import { Space_Grotesk, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "./globals.css";
 import { ThemeProvider } from "@/context/ThemeContext";
@@ -11,15 +11,18 @@ import { LanguageProvider } from "@/context/LanguageContext";
 import { GA_MEASUREMENT_ID } from "@/lib/analytics";
 
 // 브랜드 서체: 라틴 디스플레이는 Space Grotesk, 라벨·숫자는 JetBrains Mono (한글은 Pretendard)
-const spaceGrotesk = Space_Grotesk({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+// 제목·라벨용 라틴 글꼴은 저장소에 둔 가변 woff2(라틴 서브셋, OFL)를 쓴다.
+// next/font/google은 빌드 때 Google에서 CSS를 받아 오는데, 응답 형식이 바뀌면 Turbopack 빌드가 깨진다(2026-12).
+// 한글은 두 글꼴에 없으므로 Pretendard로 넘어간다.
+const spaceGrotesk = localFont({
+  src: "./fonts/SpaceGrotesk-latin.woff2",
+  weight: "300 700",
   display: "swap",
   variable: "--font-space-grotesk",
 });
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
+const jetbrainsMono = localFont({
+  src: "./fonts/JetBrainsMono-latin.woff2",
+  weight: "100 800",
   display: "swap",
   variable: "--font-jetbrains-mono",
 });

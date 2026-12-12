@@ -1,13 +1,15 @@
 @import "tailwindcss";
 
-/* ===== 브랜드 "Signal" (2026-12 리브랜딩) =====
-   잉크 블랙 바탕 위에 신호색 Volt 하나, 깊이를 내는 Ion 하나. 다크 전용 브랜드라 라이트 테마는 없다.
-   - Volt  #C8FF3C : CTA·강조·신호(흐르는 점). 글자를 올릴 때는 잉크색 글자만 쓴다.
-   - Ion   #7C6CFF : 모핑 오브·히어로 지평선 빛·그라데이션 끝색. 본문 강조색으로는 쓰지 않는다.
-   팔레트는 아래 --volt / --volt-soft / --ion 세 값만 바꾸면 사이트 전체(아이콘·캔버스 포함)가 따라 바뀐다.
-   새 코드에 색 값을 직접 적지 말고 이 변수(또는 color-mix)를 쓴다.
+/* ===== 브랜드 "Signal" — 모노 + 홀로그램 (2026-12-12) =====
+   잉크 블랙 바탕에 흰 글자. 일반적인 "포인트 컬러"는 두지 않는다 (소유자: 흔한 색 말고 트렌디하게, 필요 없으면 모노).
+   - Volt  #F2F3F7 : 이름은 그대로지만 이제 흰색. 주 버튼·반전 카드(흰 바탕 + 잉크 글자)·작은 신호 점에 쓴다.
+   - Ion   #8892AD : 차가운 스틸. 히어로 입자·은은한 번짐. 본문 강조에는 쓰지 않는다.
+   - Holo  --holo-a~e : 유일한 "색". 평면 색이 아니라 빛·소재(무지갯빛 박막)로만 쓴다 —
+     히어로 코어와 .text-holo(페이지당 한두 군데의 핵심 문구)뿐. 남발하면 강조가 사라진다.
+   강조는 색 대신 ① 굵기·명도 대비(가는 회색 + 굵은 흰색) ② 반전(흰 패널) ③ 크기(큰 숫자) ④ 홀로그램 소재로 한다.
+   팔레트는 이 :root 변수만 바꾸면 사이트 전체(아이콘·캔버스 포함)가 따라 바뀐다. 컴포넌트에 색 값을 직접 적지 않는다.
    서브페이지(포트폴리오·가이드·AX)는 아직 red-* 클래스를 쓰므로 아래 @theme에서 red 팔레트를
-   Ion 바이올렛 계열로 덮어써 옛 빨간색이 남지 않게 한다. 새로 만드는 화면은 volt/ion 토큰을 직접 쓴다. */
+   스틸 계열로 덮어써 옛 빨간색이 남지 않게 한다. */
 :root {
   --background: #07080b;
   --foreground: #f2f3f7;
@@ -17,9 +19,14 @@
   --border-strong: #2a2f3d;
   --text-secondary: #a1a7b8;
   --text-muted: #8a90a2;
-  --volt: #c8ff3c;
-  --volt-soft: #e4ff9a;
-  --ion: #7c6cff;
+  --volt: #f2f3f7;
+  --volt-soft: #ffffff;
+  --ion: #8892ad;
+  --holo-a: #a9bcff;
+  --holo-b: #e2b0ff;
+  --holo-c: #ffb3d4;
+  --holo-d: #ffd8a8;
+  --holo-e: #b4f5df;
   --ease-signal: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -44,19 +51,19 @@
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-/* 옛 red-* 클래스 → Ion 바이올렛 계열 (흰 글자를 올리는 600 이상은 4.5:1 이상이 되도록 어둡게) */
+/* 옛 red-* 클래스 → 스틸 계열 (흰 글자를 올리는 600 이상은 4.5:1 이상이 되도록 어둡게) */
 @theme {
-  --color-red-50: #f1efff;
-  --color-red-100: #e3dfff;
-  --color-red-200: #c9c1ff;
-  --color-red-300: #ada2ff;
-  --color-red-400: #9a8cff;
-  --color-red-500: #8b7cff;
-  --color-red-600: #5b4be0;
-  --color-red-700: #4a3bc4;
-  --color-red-800: #3a2e99;
-  --color-red-900: #2a2170;
-  --color-red-950: #191445;
+  --color-red-50: #f3f5f9;
+  --color-red-100: #e6e9f1;
+  --color-red-200: #cdd3e1;
+  --color-red-300: #aab3c9;
+  --color-red-400: #8892ad;
+  --color-red-500: #737d99;
+  --color-red-600: #535c76;
+  --color-red-700: #434b62;
+  --color-red-800: #343a4d;
+  --color-red-900: #252a39;
+  --color-red-950: #161925;
 }
 
 * {
@@ -395,26 +402,40 @@ body {
   animation: rb-scroll-line 2s var(--ease-signal) infinite;
 }
 
-/* 히어로 해돋이 빛 — 흰 중심에서 Ion 색으로 번지는 타원. 천천히 좌우로 흔들리며 숨 쉰다 (transform·opacity만) */
-.horizon-flare {
-  background: radial-gradient(
-    closest-side,
-    rgb(255 255 255 / 0.5) 0%,
-    color-mix(in srgb, var(--ion) 30%, transparent) 32%,
-    color-mix(in srgb, var(--ion) 10%, transparent) 62%,
-    transparent 100%
+/* 홀로그램 글자 — 페이지당 한두 군데 핵심 문구에만. 무지갯빛이 천천히 흐른다 (작은 글자 영역만 다시 그린다) */
+.text-holo {
+  background: linear-gradient(
+    100deg,
+    var(--holo-a) 0%,
+    var(--holo-b) 22%,
+    var(--holo-c) 42%,
+    var(--holo-d) 60%,
+    var(--holo-e) 80%,
+    var(--holo-a) 100%
   );
-  animation: rb-flare 14s ease-in-out infinite;
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  /* text-shadow는 그라데이션 위에 그려져 글자를 덮으므로 끈다 */
+  text-shadow: none;
+  animation: rb-holo 9s linear infinite;
 }
-@keyframes rb-flare {
-  0%,
-  100% {
-    transform: translateX(-4%);
-    opacity: 0.82;
+@keyframes rb-holo {
+  to {
+    background-position: -200% 0;
   }
-  50% {
-    transform: translateX(4%);
-    opacity: 1;
+}
+
+/* 히어로 코어 등장 — transform은 스크립트가 쓰므로 scale·opacity 속성으로만 (끝나면 효과를 남기지 않는다) */
+.core-intro {
+  animation: rb-core-in 2s var(--ease-signal) 0.2s backwards;
+}
+@keyframes rb-core-in {
+  from {
+    scale: 0.82;
+    opacity: 0;
   }
 }
 
@@ -424,7 +445,7 @@ body {
 [data-perf="low"] .orb-outline,
 [data-perf="low"] .orb-dashed,
 [data-perf="low"] .marquee-track,
-[data-perf="low"] .horizon-flare {
+[data-perf="low"] .text-holo {
   animation: none;
 }
 
@@ -450,7 +471,8 @@ body {
   .signal-ping,
   .signal-travel,
   .scroll-line,
-  .horizon-flare {
+  .text-holo,
+  .core-intro {
     animation: none !important;
   }
 }

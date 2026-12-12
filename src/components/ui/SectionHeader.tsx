@@ -41,12 +41,18 @@ export default function SectionHeader({
         }
       >
         <Reveal delay={0.08} className={split ? "lg:flex-[1.3]" : ""}>
-          <h2 className="font-display text-[clamp(34px,4.6vw,60px)] font-bold leading-[1.14] tracking-[-0.035em] text-paper">
+          {/* 강조는 색이 아니라 굵기·명도 대비로 한다 (모노 팔레트, 2026-12-12):
+              강조어가 있으면 나머지 제목은 가늘고 회색, 강조어만 굵고 흰색. 강조어가 없으면 제목 전체를 흰색 중간 굵기로. */}
+          <h2
+            className={`font-display text-[clamp(34px,4.6vw,60px)] leading-[1.14] tracking-[-0.035em] ${
+              highlight ? "font-light text-mist" : "font-medium text-paper"
+            }`}
+          >
             {title}
             {highlight && (
               <>
                 {" "}
-                <span className="text-volt">{highlight}</span>
+                <span className="font-semibold text-paper">{highlight}</span>
               </>
             )}
           </h2>

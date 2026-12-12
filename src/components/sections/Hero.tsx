@@ -2,17 +2,17 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { motion } from "framer-motion";
-import HorizonCanvas from "@/components/hero/HorizonCanvas";
+import SignalField from "@/components/hero/SignalField";
 import { useLanguage } from "@/context/LanguageContext";
 import { trackEvent } from "@/lib/analytics";
 import { EASE_SIGNAL } from "@/components/ui/motion";
 
-/* 히어로 "지평선" (2026-12-12 개편)
-   소유자가 다리 → 연결망 모핑을 "올드하고 복잡하다"고 해서 걷어냈다. 대신 OpenAI·SpaceX류 AI 기업 히어로처럼
-   검은 하늘 + 행성 지평선 + 해돋이 빛 위에 큰 메시지 하나만 둔다.
-   - 들어올 때: 지평선이 아래에서 떠오르고, 빛이 옆으로 퍼지고, 메시지가 줄마다 마스크 안에서 올라온다.
-   - 스크롤: 화면 고정 없이 패럴랙스만 — 지평선은 느리게, 글은 빠르게 빠진다.
-   - 마우스: 해돋이 빛이 포인터를 따라 좌우로 조금 움직인다.
+/* 히어로 "신호장(Signal Field)" (2026-12-12 개편)
+   소유자가 다리 → 연결망 모핑을 "올드하고 복잡하다"고 해서 걷어냈고, 이어서 "신비로운" 요즘 AI 무드를 요청했다.
+   초점이 나간 입자들이 떠다니는 어두운 공간 + 무지갯빛 테두리의 액체 코어(SignalField) 위에 큰 메시지 하나를 둔다.
+   - 강조는 색이 아니라 굵기 대비(가는 글 + 굵은 "AX 파트너")와 홀로그램 소재(.text-holo)로 한다. 팔레트는 모노.
+   - 들어올 때: 배경이 밝아지고 코어가 커지며 나타나고, 메시지가 줄마다 마스크 안에서 올라온다.
+   - 스크롤: 화면 고정 없이 패럴랙스만 — 배경·코어는 SignalField가, 글과 수치는 여기서 빠르게 빼낸다.
    매 프레임 하는 일은 요소 몇 개의 transform·opacity 갱신뿐이다 (rAF 스로틀). 모션 최소화 설정이면 전부 끈다. */
 
 const subscribeNoop = () => () => {};
@@ -22,6 +22,7 @@ const getReducedMotionServerSnapshot = () => true;
 const content = {
   ko: {
     label: "AX PARTNER — AI 업무 자동화 · 웹서비스 · 시스템 연동",
+    status: "STATUS — ONLINE",
     // h1을 줄 단위로 나눠 한 줄씩 마스크 밖에서 올라오게 한다. accent 줄은 강조색
     lines: [
       { text: "업무에 AI를 연결하고," },
@@ -42,6 +43,7 @@ const content = {
   },
   en: {
     label: "AX PARTNER — AI AUTOMATION · WEB SERVICES · INTEGRATION",
+    status: "STATUS — ONLINE",
     lines: [
       { text: "Connecting AI to your work —" },
       { text: "an AX partner", accent: true },
@@ -65,8 +67,7 @@ export default function Hero() {
   const { language } = useLanguage();
   const t = content[language];
   const sectionRef = useRef<HTMLElement>(null);
-  const horizonRef = useRef<HTMLDivElement>(null);
-  const flareRef = useRef<HTMLDivElement>(null);
+  const clockRef = useRef<HTMLSpanElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const statsRef = useRef<HTMLDivElement>(null);
   const reducedMotion = useSyncExternalStore(
@@ -75,42 +76,37 @@ export default function Hero() {
     getReducedMotionServerSnapshot
   );
 
-  // 마우스 패럴랙스: 해돋이 빛이 포인터 쪽으로 조금 따라간다 (터치는 제외, 리렌더 없음)
+  // 오른쪽 위 시계 (KST) — 살아 있는 시스템 느낌. 1초마다 글자만 바꾼다 (리렌더 없음)
   useEffect(() => {
-    if (reducedMotion) return;
-    let rafId = 0;
-    let x = 0;
-    const apply = () => {
-      rafId = 0;
-      const flare = flareRef.current;
-      if (flare) flare.style.transform = `translate3d(${(x * 8).toFixed(2)}vw, 0, 0)`;
+    const el = clockRef.current;
+    if (!el) return;
+    const fmt = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Seoul",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+    });
+    const tick = () => {
+      el.textContent = fmt.format(new Date());
     };
-    const onMove = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse") return;
-      x = e.clientX / window.innerWidth - 0.5;
-      if (!rafId) rafId = requestAnimationFrame(apply);
-    };
-    window.addEventListener("pointermove", onMove, { passive: true });
-    return () => {
-      window.removeEventListener("pointermove", onMove);
-      if (rafId) cancelAnimationFrame(rafId);
-    };
-  }, [reducedMotion]);
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, []);
 
-  // 스크롤 패럴랙스: 히어로가 빠져나가는 동안 지평선은 느리게(+살짝 확대), 글과 수치는 빠르게 사라진다
+  // 스크롤 패럴랙스: 히어로가 빠져나가는 동안 글과 수치가 빠르게 사라진다 (배경·코어는 SignalField가 맡는다)
   useEffect(() => {
     const section = sectionRef.current;
-    const horizon = horizonRef.current;
     const contentEl = contentRef.current;
     const stats = statsRef.current;
-    if (reducedMotion || !section || !horizon || !contentEl || !stats) return;
+    if (reducedMotion || !section || !contentEl || !stats) return;
 
     let rafId = 0;
     const apply = () => {
       rafId = 0;
       const h = section.offsetHeight || 1;
       const p = Math.min(Math.max(window.scrollY / h, 0), 1);
-      horizon.style.transform = `translate3d(0, ${(p * h * 0.32).toFixed(1)}px, 0) scale(${(1 + p * 0.08).toFixed(4)})`;
       contentEl.style.transform = `translate3d(0, ${(-p * 140).toFixed(1)}px, 0)`;
       contentEl.style.opacity = String(Math.max(0, 1 - p * 1.5));
       stats.style.opacity = String(Math.max(0, 1 - p * 2.2));
@@ -125,7 +121,7 @@ export default function Hero() {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       if (rafId) cancelAnimationFrame(rafId);
-      for (const el of [horizon, contentEl, stats]) {
+      for (const el of [contentEl, stats]) {
         el.style.transform = "";
         el.style.opacity = "";
       }
@@ -137,7 +133,7 @@ export default function Hero() {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
   };
 
-  // 등장 순서: 지평선 → 빛 → 라벨 → h1 줄들 → 설명 → 버튼 → 수치
+  // 등장 순서: 배경·코어 → 라벨 → h1 줄들 → 설명 → 버튼 → 수치
   const lineDelay = (i: number) => 0.55 + i * 0.12;
   const afterLines = lineDelay(t.lines.length);
 
@@ -145,52 +141,50 @@ export default function Hero() {
     <section
       id="hero"
       ref={sectionRef}
-      className="relative flex min-h-[100svh] flex-col overflow-hidden bg-ink [--horizon:0.74]"
+      className="relative flex min-h-[100svh] flex-col overflow-hidden bg-ink"
     >
-      {/* 지평선 — 스크롤 패럴랙스는 바깥(horizonRef), 떠오르는 등장은 안쪽이 맡는다 */}
-      <div ref={horizonRef} className="pointer-events-none absolute inset-0 will-change-transform" aria-hidden>
-        <motion.div
-          className="absolute inset-0"
-          initial={{ opacity: 0, y: "14%" }}
-          animate={{ opacity: 1, y: "0%" }}
-          transition={{ duration: 2.2, delay: 0.1, ease: EASE_SIGNAL }}
-        >
-          <HorizonCanvas />
-          {/* 해돋이 빛 — 마우스는 flareRef, 좌우로 숨 쉬는 움직임은 CSS(.horizon-flare)가 맡는다 */}
-          <div ref={flareRef} className="absolute inset-x-0 top-[calc(var(--horizon)*100%)]">
-            <motion.div
-              className="absolute left-1/2 top-0 h-[44vh] w-[120vw] -translate-x-1/2 -translate-y-1/2 md:w-[78vw]"
-              initial={{ opacity: 0, scaleX: 0.3 }}
-              animate={{ opacity: 1, scaleX: 1 }}
-              transition={{ duration: 2.4, delay: 0.8, ease: EASE_SIGNAL }}
-            >
-              <div className="horizon-flare absolute inset-0" />
-            </motion.div>
-          </div>
-        </motion.div>
-      </div>
+      {/* 배경 — 떠다니는 입자 + 무지갯빛 액체 코어. 가장자리는 어둡게 눌러 시선을 가운데로 모은다 */}
+      <motion.div
+        className="pointer-events-none absolute inset-0"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 1.6, ease: EASE_SIGNAL }}
+        aria-hidden
+      >
+        <SignalField />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_60%_45%,transparent_45%,rgba(7,8,11,0.55)_100%)]" />
+        <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-ink" />
+      </motion.div>
 
       {/* 메시지 — 페이지의 h1. 왼쪽 정렬, 지평선 위 하늘에 놓인다 */}
       <div ref={contentRef} className="relative z-10 flex-1">
         <div className="mx-auto w-full max-w-7xl px-4 pb-16 pt-[max(7rem,16vh)] sm:px-6 lg:px-8">
-          <motion.p
+          <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.4, ease: EASE_SIGNAL }}
-            className="flex items-center gap-3 font-mono text-[11px] tracking-[0.08em] text-mist sm:text-xs"
+            className="flex items-start justify-between gap-6 font-mono text-[11px] tracking-[0.08em] text-mist sm:text-xs"
           >
-            <span className="relative h-1.5 w-1.5 shrink-0" aria-hidden>
-              <span className="absolute inset-0 rounded-full bg-volt" />
-              <span className="signal-ping absolute inset-0 rounded-full bg-volt" />
-            </span>
-            {t.label}
-          </motion.p>
+            <p className="flex items-center gap-3">
+              <span className="relative h-1.5 w-1.5 shrink-0" aria-hidden>
+                <span className="absolute inset-0 rounded-full bg-paper" />
+                <span className="signal-ping absolute inset-0 rounded-full bg-paper" />
+              </span>
+              {t.label}
+            </p>
+            <p className="hidden shrink-0 text-right md:block">
+              <span className="block text-text-muted">{t.status}</span>
+              <span className="mt-1 block text-paper">
+                KST <span ref={clockRef}>--:--:--</span>
+              </span>
+            </p>
+          </motion.div>
 
-          <h1 className="mt-6 max-w-5xl font-display text-[clamp(36px,5.4vw,80px)] font-semibold leading-[1.05] tracking-[-0.045em] text-paper [text-shadow:0_2px_30px_rgba(7,8,11,0.6)]">
+          <h1 className="mt-6 max-w-5xl font-display text-[clamp(36px,5.4vw,80px)] font-light leading-[1.05] tracking-[-0.045em] text-paper [text-shadow:0_2px_30px_rgba(7,8,11,0.6)]">
             {t.lines.map((line, i) => (
               <span key={line.text} className="block overflow-hidden pb-[0.06em]">
                 <motion.span
-                  className={`block ${line.accent ? "text-volt" : ""}`}
+                  className={`block ${line.accent ? "text-holo font-semibold" : ""}`}
                   initial={{ y: "110%" }}
                   animate={{ y: "0%" }}
                   transition={{ duration: 1, delay: lineDelay(i), ease: EASE_SIGNAL }}

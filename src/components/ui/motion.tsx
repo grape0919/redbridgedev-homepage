@@ -80,7 +80,7 @@ export function MorphOrb({
         style={{
           opacity: 0.85 * intensity,
           background:
-            "radial-gradient(circle at 32% 30%, color-mix(in srgb, var(--volt) 95%, transparent) 0%, color-mix(in srgb, var(--ion) 85%, transparent) 40%, color-mix(in srgb, var(--ion) 20%, transparent) 62%, transparent 72%)",
+            "radial-gradient(circle at 32% 30%, color-mix(in srgb, var(--holo-b) 55%, transparent) 0%, color-mix(in srgb, var(--holo-a) 38%, transparent) 38%, color-mix(in srgb, var(--ion) 14%, transparent) 62%, transparent 72%)",
         }}
       />
       <div
@@ -88,10 +88,10 @@ export function MorphOrb({
         style={{
           opacity: 0.6 * intensity,
           background:
-            "radial-gradient(circle at 65% 65%, color-mix(in srgb, var(--ion) 90%, transparent) 0%, color-mix(in srgb, var(--ion) 25%, transparent) 45%, transparent 70%)",
+            "radial-gradient(circle at 65% 65%, color-mix(in srgb, var(--holo-d) 45%, transparent) 0%, color-mix(in srgb, var(--holo-e) 16%, transparent) 45%, transparent 70%)",
         }}
       />
-      <div className="orb-outline absolute inset-[6%] border border-volt/45" />
+      <div className="orb-outline absolute inset-[6%] border border-paper/20" />
       <div className="orb-dashed absolute inset-0 border border-dashed border-paper/15" />
     </motion.div>
   );

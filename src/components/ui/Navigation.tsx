@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLanguage } from "@/context/LanguageContext";
 import LanguageToggle from "./LanguageToggle";
 import BrandLockup from "./BrandMark";
 import { EASE_SIGNAL } from "./motion";
+import { scrollToSection } from "@/lib/scrollToSection";
 
 const navItems = {
   ko: [
@@ -31,8 +32,39 @@ export default function Navigation() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("hero");
   const { language } = useLanguage();
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   const items = navItems[language];
+
+  /* 휴대폰 메뉴가 열려 있는 동안: 첫 항목으로 초점을 옮기고, Tab은 메뉴(와 닫기 버튼) 안에서만 돈다.
+     Esc로 닫으면 초점을 열기 버튼으로 돌려준다. 예전에는 초점이 뒤 화면으로 빠지고 Esc가 듣지 않았다 (2026-12-12 검토). */
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const panel = panelRef.current;
+    panel?.querySelector<HTMLElement>("a[href], button")?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setIsMobileMenuOpen(false);
+        toggleRef.current?.focus();
+        return;
+      }
+      if (e.key !== "Tab" || !panel) return;
+      const focusables = [
+        toggleRef.current,
+        ...panel.querySelectorAll<HTMLElement>("a[href], button:not([disabled])"),
+      ].filter((el): el is HTMLElement => !!el);
+      const i = focusables.indexOf(document.activeElement as HTMLElement);
+      const last = focusables.length - 1;
+      if (e.shiftKey ? i <= 0 : i === -1 || i === last) {
+        e.preventDefault();
+        focusables[e.shiftKey ? last : 0].focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [isMobileMenuOpen]);
 
   useEffect(() => {
     let rafId = 0;
@@ -62,7 +94,7 @@ export default function Navigation() {
   const go = (href: string) => {
     // 섹션 앵커는 스크롤, 그 외(/ax/, /guides/)는 라우트 이동
     if (href.startsWith("#")) {
-      document.querySelector(href)?.scrollIntoView({ behavior: "smooth" });
+      scrollToSection(href.slice(1));
     } else {
       window.location.assign(href);
     }
@@ -73,12 +105,8 @@ export default function Navigation() {
 
   return (
     <>
-      <motion.nav
-        initial={{ y: -80 }}
-        animate={{ y: 0 }}
-        transition={{ duration: 0.7, ease: EASE_SIGNAL }}
-        className="fixed top-0 inset-x-0 z-50"
-      >
+      {/* 첫 등장(위에서 내려옴)은 CSS — JS가 오기 전에도 문의 버튼이 보여야 한다 */}
+      <nav className="enter-down fixed top-0 inset-x-0 z-50">
         {/* 56px 평면 막대: 히어로 위에서는 투명, 스크롤하면 단색 잉크 배경 + 아래 실선 1개. backdrop-filter·그림자 없음 (CLAUDE.md 상단바 규칙) */}
         <div
           className={`border-b transition-colors duration-300 ${
@@ -94,9 +122,9 @@ export default function Navigation() {
                 e.preventDefault();
                 go("#hero");
               }}
-              aria-label="RED BRIDGE DEV — 맨 위로"
             >
               <BrandLockup />
+              <span className="sr-only">{language === "ko" ? " — 맨 위로" : " — back to top"}</span>
             </a>
 
             <div className="hidden items-center gap-8 lg:flex">
@@ -143,7 +171,9 @@ export default function Navigation() {
 
             {/* 휴대폰 메뉴 버튼 — 두 줄이 X로 모핑된다 */}
             <button
+              ref={toggleRef}
               type="button"
+              aria-controls="mobile-menu"
               className="relative flex h-11 w-11 items-center justify-center rounded-full border border-border-strong lg:hidden"
               onClick={() => setIsMobileMenuOpen((v) => !v)}
               aria-label={
@@ -166,12 +196,17 @@ export default function Navigation() {
             </button>
           </div>
         </div>
-      </motion.nav>
+      </nav>
 
       {/* 휴대폰 메뉴 — 화면 전체를 덮는 잉크색 패널, 항목이 차례로 올라온다 */}
       <AnimatePresence>
         {isMobileMenuOpen && (
           <motion.div
+            ref={panelRef}
+            id="mobile-menu"
+            role="dialog"
+            aria-modal="true"
+            aria-label={language === "ko" ? "메뉴" : "Menu"}
             initial={{ clipPath: "circle(0% at calc(100% - 40px) 34px)" }}
             animate={{ clipPath: "circle(150% at calc(100% - 40px) 34px)" }}
             exit={{ clipPath: "circle(0% at calc(100% - 40px) 34px)" }}

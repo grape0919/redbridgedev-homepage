@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { useLanguage } from "@/context/LanguageContext";
 import { PortfolioShell } from "@/components/portfolio/ui";
 import { trackEvent } from "@/lib/analytics";
+import { openChannelTalkWithMessage } from "@/components/ui/ChannelTalk";
 
 /* AX(/ax/) 페이지의 클라이언트 셸 — 서브페이지 공용 헤더·푸터를 쓴다 (채널톡은 루트 레이아웃이 띄운다).
    본문은 한국어 전용이라 EN 모드에서는 안내 문구만 노출한다. */
@@ -51,7 +52,8 @@ const MAILTO = `mailto:contact@redbridgedev.ai.kr?subject=${encodeURIComponent(
   "[AI 업무 자동화 문의]"
 )}&body=${encodeURIComponent(AX_INQUIRY_DRAFT)}`;
 
-/** 채널톡을 상담 초안과 함께 연다. 채널톡은 idle 시점에 로드되므로 잠시 기다렸다가, 끝내 없으면 메일로 보낸다. */
+/** 채널톡을 상담 초안과 함께 연다. 채팅이 실제로 준비돼야 열고, 연결하지 못하면 버튼 아래에 대체 경로를 보여 준다.
+    (예전에는 SDK 임시 함수만 있어도 열린 것으로 봐서, 채널톡이 막힌 환경에서도 메일로 넘어가지 않았다 — 2026-12-12 검토) */
 export function AxConsultButton({
   label,
   location,
@@ -61,32 +63,53 @@ export function AxConsultButton({
   location: string;
   className?: string;
 }) {
-  const [waiting, setWaiting] = useState(false);
+  const [state, setState] = useState<"idle" | "loading" | "failed">("idle");
+  const [copied, setCopied] = useState<"" | "done" | "fail">("");
 
-  const open = () => {
+  const open = async () => {
     trackEvent("cta_click", { location, label: "ax_consult" });
-    let tries = 0;
-    const attempt = () => {
-      if (window.ChannelIO) {
-        window.ChannelIO("openChat", undefined, AX_INQUIRY_DRAFT);
-        trackEvent("chat_open", { location });
-        setWaiting(false);
-      } else if (tries++ < 25) {
-        setWaiting(true);
-        window.setTimeout(attempt, 200);
-      } else {
-        setWaiting(false);
-        window.location.assign(MAILTO);
-      }
-    };
-    attempt();
+    if (state === "failed") trackEvent("contact_fallback", { method: "retry", location });
+    setState("loading");
+    setCopied("");
+    const ok = await openChannelTalkWithMessage(AX_INQUIRY_DRAFT, { location, project_type: "ax" });
+    setState(ok ? "idle" : "failed");
+  };
+
+  const copy = async () => {
+    trackEvent("contact_fallback", { method: "copy", location });
+    try {
+      await navigator.clipboard.writeText(AX_INQUIRY_DRAFT);
+      setCopied("done");
+    } catch {
+      setCopied("fail");
+    }
   };
 
   return (
-    <button type="button" onClick={open} disabled={waiting} className={className}>
-      {label}
-      <span aria-hidden>→</span>
-    </button>
+    <div className="flex flex-col gap-3">
+      <button type="button" onClick={open} disabled={state === "loading"} aria-busy={state === "loading"} className={className}>
+        {state === "failed" ? "채팅 다시 열기" : state === "loading" ? "채팅 연결 중..." : label}
+        <span aria-hidden>→</span>
+      </button>
+      {state === "failed" && (
+        <div role="alert" className="max-w-md text-sm leading-relaxed text-[var(--text-muted)]">
+          <p>채팅창을 열지 못했습니다. 상담 항목을 메일로 보내거나 복사해 다른 곳에 붙여 넣어 주세요.</p>
+          <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+            <a
+              href={MAILTO}
+              onClick={() => trackEvent("contact_fallback", { method: "email", location })}
+              className="font-medium text-red-500 underline underline-offset-2"
+            >
+              이메일로 보내기
+            </a>
+            <button type="button" onClick={copy} className="font-medium text-red-500 underline underline-offset-2">
+              상담 항목 복사
+            </button>
+          </p>
+          {copied && <p role="status" className="mt-1">{copied === "done" ? "복사했습니다." : "복사하지 못했습니다. 이메일로 보내기를 이용해 주세요."}</p>}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -94,7 +117,7 @@ export function AxMailLink({ children }: { children: ReactNode }) {
   return (
     <a
       href={MAILTO}
-      onClick={() => trackEvent("generate_lead", { method: "email", project_type: "ax" })}
+      onClick={() => trackEvent("email_click", { location: "ax_consult", project_type: "ax" })}
       className="font-medium text-red-500 underline underline-offset-2 hover:text-red-400 transition-colors"
     >
       {children}

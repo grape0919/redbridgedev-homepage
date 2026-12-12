@@ -188,6 +188,12 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        {/* JS가 꺼져 있으면 스크롤 등장(Reveal·FadeIn)이 시작값(투명)에 멈춘다 — 처음부터 보이게 한다 (2026-12-12 검토) */}
+        <noscript
+          dangerouslySetInnerHTML={{
+            __html: "<style>[data-reveal]{opacity:1!important;transform:none!important}</style>",
+          }}
+        />
         <script
           id="ga4-init"
           dangerouslySetInnerHTML={{

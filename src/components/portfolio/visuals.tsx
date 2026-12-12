@@ -1,7 +1,8 @@
 "use client";
 
 import { ReactNode } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import { useReducedMotionSafe } from "@/components/ui/motion";
 import { CheckCircle, ShieldCheck, MapPin, ChatText, DeviceMobile, Globe, HardDrives } from "@phosphor-icons/react";
 import { useTheme } from "@/context/ThemeContext";
 import { useLanguage } from "@/context/LanguageContext";
@@ -9,11 +10,11 @@ import { useLanguage } from "@/context/LanguageContext";
 /* 일러스트 내부 문구 ko/en */
 const visualCopy = {
   ko: {
-    aiQ: "{v.aiQ}",
+    aiQ: "근처에 조용한 카페 추천해 줘",
     aiA1: "지금 위치에서 도보 5분 거리에 ",
     aiA2: "카페 3곳",
     aiA3: "을 찾았어요. 첫 번째는…",
-    aiBadge: "{v.aiBadge}",
+    aiBadge: "연결이 끊겨도 대화 유지",
     payQr: "고객 앱 QR",
     payOk: "승인 완료",
     payPos: "매장 POS · 영수증 출력",
@@ -115,7 +116,7 @@ function AiBackendVisual() {
   const { theme } = useTheme();
   const v = useVisualCopy();
   const dark = theme === "dark";
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionSafe(); // 첫 렌더는 서버와 같게 (React #418)
   return (
     <Frame label="AI 실시간 대화 화면 일러스트">
       <div className="w-full max-w-sm space-y-3">
@@ -181,7 +182,7 @@ function PaymentsVisual() {
   const { theme } = useTheme();
   const v = useVisualCopy();
   const dark = theme === "dark";
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionSafe(); // 첫 렌더는 서버와 같게 (React #418)
   // 정적 의사 QR 패턴 (7x7)
   const qr = [
     1,1,1,0,1,1,1, 1,0,1,1,0,0,1, 1,1,0,1,1,0,1, 0,1,1,0,1,1,0,
@@ -261,7 +262,7 @@ function IdentityVisual() {
   const { theme } = useTheme();
   const v = useVisualCopy();
   const dark = theme === "dark";
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionSafe(); // 첫 렌더는 서버와 같게 (React #418)
   const channelIcons = [DeviceMobile, Globe, HardDrives];
   const channels = channelIcons.map((icon, i) => ({ icon, label: v.idnChannels[i] }));
   return (

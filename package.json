@@ -6,6 +6,7 @@
     "dev": "next dev",
     "prebuild": "node scripts/generate-sitemap.mjs && node scripts/check-landing.mjs",
     "build": "next build",
+    "postbuild": "node scripts/check-output.mjs",
     "indexnow": "node scripts/indexnow-ping.mjs",
     "start": "next start",
     "lint": "eslint"

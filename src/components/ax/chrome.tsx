@@ -9,7 +9,9 @@ import { openChannelTalkWithMessage } from "@/components/ui/ChannelTalk";
 /* AX(/ax/) 페이지의 클라이언트 셸 — 서브페이지 공용 헤더·푸터를 쓴다 (채널톡은 루트 레이아웃이 띄운다).
    본문은 한국어 전용이라 EN 모드에서는 안내 문구만 노출한다. */
 
-const navLabels = {
+type NavLink = { href: string; label: string };
+
+const navLabels: Record<"ko" | "en", NavLink[]> = {
   ko: [
     { href: "/ax/", label: "AI 업무 자동화" },
     { href: "/portfolio/", label: "포트폴리오" },
@@ -22,10 +24,11 @@ const navLabels = {
   ],
 };
 
-export function AxChrome({ children }: { children: ReactNode }) {
+/** @param nav 헤더 링크를 바꿀 때만 넘긴다 (결제 도입 페이지) */
+export function AxChrome({ children, nav }: { children: ReactNode; nav?: Record<"ko" | "en", NavLink[]> }) {
   const { language } = useLanguage();
   return (
-    <PortfolioShell navLinks={navLabels[language]}>
+    <PortfolioShell navLinks={(nav ?? navLabels)[language]}>
       {language === "en" && (
         <p className="mb-8 rounded-2xl border border-red-900/40 bg-red-950/20 px-4 py-3 text-sm text-red-400">
           This page is currently available in Korean only.
@@ -48,9 +51,13 @@ export const AX_INQUIRY_DRAFT = [
   "※ 비밀번호, API 키, 실제 개인정보는 적지 말아 주세요.",
 ].join("\n");
 
-const MAILTO = `mailto:contact@redbridgedev.ai.kr?subject=${encodeURIComponent(
-  "[AI 업무 자동화 문의]"
-)}&body=${encodeURIComponent(AX_INQUIRY_DRAFT)}`;
+/** 상담 초안 묶음 — 페이지마다 머리말·항목·분류가 다르다 */
+export type ConsultDraft = { subject: string; body: string; projectType: string };
+
+const AX_DRAFT: ConsultDraft = { subject: "[AI 업무 자동화 문의]", body: AX_INQUIRY_DRAFT, projectType: "ax" };
+
+const mailto = (d: ConsultDraft) =>
+  `mailto:contact@redbridgedev.ai.kr?subject=${encodeURIComponent(d.subject)}&body=${encodeURIComponent(d.body)}`;
 
 /** 채널톡을 상담 초안과 함께 연다. 채팅이 실제로 준비돼야 열고, 연결하지 못하면 버튼 아래에 대체 경로를 보여 준다.
     (예전에는 SDK 임시 함수만 있어도 열린 것으로 봐서, 채널톡이 막힌 환경에서도 메일로 넘어가지 않았다 — 2026-12-12 검토) */
@@ -58,27 +65,29 @@ export function AxConsultButton({
   label,
   location,
   className = "btn-primary px-7 py-3.5",
+  draft = AX_DRAFT,
 }: {
   label: string;
   location: string;
   className?: string;
+  draft?: ConsultDraft;
 }) {
   const [state, setState] = useState<"idle" | "loading" | "failed">("idle");
   const [copied, setCopied] = useState<"" | "done" | "fail">("");
 
   const open = async () => {
-    trackEvent("cta_click", { location, label: "ax_consult" });
+    trackEvent("cta_click", { location, label: `${draft.projectType}_consult` });
     if (state === "failed") trackEvent("contact_fallback", { method: "retry", location });
     setState("loading");
     setCopied("");
-    const ok = await openChannelTalkWithMessage(AX_INQUIRY_DRAFT, { location, project_type: "ax" });
+    const ok = await openChannelTalkWithMessage(draft.body, { location, project_type: draft.projectType });
     setState(ok ? "idle" : "failed");
   };
 
   const copy = async () => {
     trackEvent("contact_fallback", { method: "copy", location });
     try {
-      await navigator.clipboard.writeText(AX_INQUIRY_DRAFT);
+      await navigator.clipboard.writeText(draft.body);
       setCopied("done");
     } catch {
       setCopied("fail");
@@ -96,7 +105,7 @@ export function AxConsultButton({
           <p>채팅창을 열지 못했습니다. 상담 항목을 메일로 보내거나 복사해 다른 곳에 붙여 넣어 주세요.</p>
           <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
             <a
-              href={MAILTO}
+              href={mailto(draft)}
               onClick={() => trackEvent("contact_fallback", { method: "email", location })}
               className="font-medium text-red-500 underline underline-offset-2"
             >
@@ -113,11 +122,19 @@ export function AxConsultButton({
   );
 }
 
-export function AxMailLink({ children }: { children: ReactNode }) {
+export function AxMailLink({
+  children,
+  draft = AX_DRAFT,
+  location = "ax_consult",
+}: {
+  children: ReactNode;
+  draft?: ConsultDraft;
+  location?: string;
+}) {
   return (
     <a
-      href={MAILTO}
-      onClick={() => trackEvent("email_click", { location: "ax_consult", project_type: "ax" })}
+      href={mailto(draft)}
+      onClick={() => trackEvent("email_click", { location, project_type: draft.projectType })}
       className="font-medium text-red-500 underline underline-offset-2 hover:text-red-400 transition-colors"
     >
       {children}

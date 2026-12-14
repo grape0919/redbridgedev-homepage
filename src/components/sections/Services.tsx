@@ -22,6 +22,8 @@ interface ServiceCard {
   /** 대응하는 포트폴리오 사례 */
   caseSlug: string;
   caseLabel: string;
+  /** 카드 번호 옆에 붙는 표기 (예: 토스페이먼츠 협력사) */
+  badge?: string;
 }
 
 // 실제로 만들어 운영해 본 영역만 서비스로 내건다. 각 카드는 대응하는 포트폴리오 사례로 연결된다.
@@ -97,6 +99,7 @@ const servicesData: Record<"ko" | "en", ServiceCard[]> = {
       ],
       caseSlug: "payments",
       caseLabel: "QR 간편결제 시스템",
+      badge: "토스페이먼츠 협력사",
     },
   ],
   en: [
@@ -169,6 +172,7 @@ const servicesData: Record<"ko" | "en", ServiceCard[]> = {
       ],
       caseSlug: "payments",
       caseLabel: "QR payment system",
+      badge: "Toss Payments partner",
     },
   ],
 };
@@ -228,7 +232,14 @@ export default function Services() {
               >
                 <div className="flex items-start justify-between">
                   <service.icon className="h-11 w-11 text-paper" aria-hidden />
-                  <span className="font-mono text-xs text-text-muted">S/0{i + 1}</span>
+                  <span className="flex items-center gap-2 font-mono text-xs text-text-muted">
+                    {service.badge && (
+                      <span className="rounded-full border border-border-strong px-2.5 py-1 text-paper">
+                        {service.badge}
+                      </span>
+                    )}
+                    S/0{i + 1}
+                  </span>
                 </div>
                 <h3 className="mt-8 font-display text-[22px] font-bold tracking-[-0.02em] text-paper">
                   {service.title}

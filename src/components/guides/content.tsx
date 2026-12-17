@@ -1,3 +1,10 @@
+import { WeekGuide24 } from "./ai-invoice-quote-scope";
+import { WeekGuide23 } from "./cms-editor-demo";
+import { WeekGuide22 } from "./ai-model-change-review";
+import { WeekGuide21 } from "./local-search-zero-results";
+import { WeekGuide20 } from "./clinic-call-notifications";
+import { WeekGuide19 } from "./agent-support-handoff";
+import { WeekGuide18 } from "./ax-inbox-routing";
 import { ProductSearchGuide } from "./product-search-relevance-checklist";
 import { ApprovedNov27 } from "./ai-document-summary-demo";
 import { ApprovedNov26 } from "./ai-agent-purchase-approval";
@@ -625,6 +632,13 @@ function ProjectBrief() {
 }
 
 export const guideContent: Record<string, ComponentType> = {
+  "ai-invoice-quote-scope": WeekGuide24,
+  "cms-editor-demo": WeekGuide23,
+  "ai-model-change-review": WeekGuide22,
+  "local-search-zero-results": WeekGuide21,
+  "clinic-call-notifications": WeekGuide20,
+  "agent-support-handoff": WeekGuide19,
+  "ax-inbox-routing": WeekGuide18,
   "product-search-relevance-checklist": ProductSearchGuide,
 "ai-document-summary-demo": ApprovedNov27,
 "ai-agent-purchase-approval": ApprovedNov26,

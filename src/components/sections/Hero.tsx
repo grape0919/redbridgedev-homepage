@@ -56,7 +56,7 @@ const content = {
       "From automating repetitive work and connecting your data to AI, to websites and web services — we scope it together and make it work in your daily operations",
     ctaPrimary: "Start a Project",
     ctaSecondary: "View Portfolio",
-    partner: { badge: "Toss Payments partner", text: "Discounted sign-up and fees for new merchants" },
+    partner: { badge: "Toss Payments partner", text: "Sign-up and fee discounts when you add payments" },
     scroll: "Scroll",
     stats: [
       { value: "9", label: "Projects Built & Run" },

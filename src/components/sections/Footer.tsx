@@ -18,6 +18,7 @@ const footerLinksData = {
       { name: "업무 시스템", href: "#services" },
       { name: "결제 · 인증 · 백엔드", href: "#services" },
       { name: "AI 업무 자동화", href: "/ax/" },
+      { name: "결제 도입 · 토스페이먼츠", href: "/payments/" },
     ],
     company: [
       { name: "왜 RED BRIDGE", href: "#about" },
@@ -33,6 +34,7 @@ const footerLinksData = {
       { name: "Business Systems", href: "#services" },
       { name: "Payments · Identity · Backend", href: "#services" },
       { name: "AI Workflow Automation", href: "/ax/" },
+      { name: "Payments · Toss Payments", href: "/payments/" },
     ],
     company: [
       { name: "Why RED BRIDGE", href: "#about" },

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
+import Link from "next/link";
 import SignalField from "@/components/hero/SignalField";
 import { useLanguage } from "@/context/LanguageContext";
 import { trackEvent } from "@/lib/analytics";
@@ -34,6 +35,7 @@ const content = {
       "반복 업무 자동화와 사내 데이터·AI 연결부터 홈페이지·웹서비스 개발까지, 필요한 범위를 함께 정하고 실제 업무에 쓰이게 만듭니다",
     ctaPrimary: "프로젝트 문의하기",
     ctaSecondary: "포트폴리오 보기",
+    partner: { badge: "토스페이먼츠 협력사", text: "결제 도입 시 가입비·수수료 할인" },
     scroll: "Scroll",
     stats: [
       { value: "9개", label: "구축·운영 프로젝트" },
@@ -54,6 +56,7 @@ const content = {
       "From automating repetitive work and connecting your data to AI, to websites and web services — we scope it together and make it work in your daily operations",
     ctaPrimary: "Start a Project",
     ctaSecondary: "View Portfolio",
+    partner: { badge: "Toss Payments partner", text: "Sign-up and fee discounts when you add payments" },
     scroll: "Scroll",
     stats: [
       { value: "9", label: "Projects Built & Run" },
@@ -214,6 +217,20 @@ export default function Hero() {
               {t.ctaSecondary}
             </a>
           </div>
+
+          {/* 토스페이먼츠 협력사 표기 — 히어로의 중심(AX 파트너)을 흐리지 않게 버튼 아래 작은 한 줄로, 결제 도입 페이지로 연결 */}
+          <Link
+            href="/payments/"
+            onClick={() => trackEvent("cta_click", { location: "hero", label: "payments_partner" })}
+            className="enter-up group mt-6 inline-flex items-center gap-2.5 font-mono text-xs tracking-[0.04em] text-mist transition-colors hover:text-paper"
+            style={delay(afterLines + 0.2)}
+          >
+            <span className="rounded-full border border-border-strong px-2.5 py-1 text-paper">{t.partner.badge}</span>
+            {t.partner.text}
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden className="transition-transform duration-300 group-hover:translate-x-0.5">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </Link>
         </div>
       </div>
 

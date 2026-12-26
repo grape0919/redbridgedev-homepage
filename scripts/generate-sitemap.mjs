@@ -56,6 +56,12 @@ const urls = [
     priority: "0.9",
   },
   {
+    loc: `${BASE}/payments/`,
+    lastmod: lastCommitDate(["src/app/payments", "src/components/payments"]),
+    changefreq: "monthly",
+    priority: "0.8",
+  },
+  {
     loc: `${BASE}/portfolio/`,
     lastmod: lastCommitDate(portfolioSources),
     changefreq: "monthly",

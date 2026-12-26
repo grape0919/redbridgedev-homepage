@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import SignalField from "@/components/hero/SignalField";
 import { useLanguage } from "@/context/LanguageContext";
@@ -222,14 +223,24 @@ export default function Hero() {
           <Link
             href="/payments/"
             onClick={() => trackEvent("cta_click", { location: "hero", label: "payments_partner" })}
-            className="enter-up group mt-6 inline-flex items-center gap-2.5 font-mono text-xs tracking-[0.04em] text-mist transition-colors hover:text-paper"
+            className="enter-up group mt-6 flex w-fit flex-col items-start gap-3 font-mono text-xs tracking-[0.04em] text-mist transition-colors hover:text-paper sm:flex-row sm:items-center sm:gap-4"
             style={delay(afterLines + 0.2)}
           >
-            <span className="rounded-full border border-border-strong px-2.5 py-1 text-paper">{t.partner.badge}</span>
-            {t.partner.text}
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden className="transition-transform duration-300 group-hover:translate-x-0.5">
-              <path d="M5 12h14M13 6l6 6-6 6" />
-            </svg>
+            {/* 토스페이먼츠 공식 로고(어두운 배경용). 색·비율·효과를 바꾸지 않고 그대로 쓴다 */}
+            <Image
+              src="/partners/toss-payments-logo-white.png"
+              alt={language === "ko" ? "토스페이먼츠" : "Toss Payments"}
+              width={720}
+              height={86}
+              className="h-[18px] w-auto"
+            />
+            <span className="inline-flex items-center gap-2.5">
+              <span className="rounded-full border border-border-strong px-2.5 py-1 text-paper">{t.partner.badge}</span>
+              {t.partner.text}
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden className="transition-transform duration-300 group-hover:translate-x-0.5">
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </span>
           </Link>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { AxChrome, AxConsultButton, AxMailLink, type ConsultDraft } from "@/components/ax/chrome";
 import {
@@ -123,9 +124,20 @@ export default function PaymentsPage() {
 
       {/* 첫 화면 */}
       <header>
-        <p className="inline-flex rounded-full border border-[var(--border-strong)] px-3.5 py-1.5 text-sm font-medium">
-          {hero.eyebrow}
-        </p>
+        {/* 토스페이먼츠 공식 로고(어두운 배경용, brand.toss.im 배포본). 색·비율·효과를 바꾸지 않고, 다른 요소와 붙이지 않는다 */}
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+          <Image
+            src="/partners/toss-payments-logo-white.png"
+            alt="토스페이먼츠"
+            width={720}
+            height={86}
+            priority
+            className="h-6 w-auto sm:h-7"
+          />
+          <p className="inline-flex rounded-full border border-[var(--border-strong)] px-3.5 py-1.5 text-sm font-medium">
+            {hero.eyebrow}
+          </p>
+        </div>
         <h1 className="mt-5 text-3xl sm:text-5xl font-bold leading-tight tracking-tight">
           {hero.title}
         </h1>
